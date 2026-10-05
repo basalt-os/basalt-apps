@@ -1,0 +1,19 @@
+## <summary>Security and Activity: the app and its read-only status service.</summary>
+
+########################################
+## <summary>
+##	Connect to basalt-security-status (read the security status; the
+##	service has no operation that changes anything).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`basalt_secstatus_stream_connect',`
+	gen_require(`
+		type basalt_secstatus_t, basalt_secstatus_var_run_t;
+	')
+
+	files_search_pids($1)
+	stream_connect_pattern($1, basalt_secstatus_var_run_t, basalt_secstatus_var_run_t, basalt_secstatus_t)
+')

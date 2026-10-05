@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Security and Activity
+Name[pt_BR]=Segurança e Atividade
+GenericName=Security overview and activity record
+GenericName[pt_BR]=Visão de segurança e registro de atividade
+Comment=See how this computer is protected and what agents, the assistant and administrators did
+Comment[pt_BR]=Veja como este computador está protegido e o que agentes, o assistente e administradores fizeram
+Exec=basalt-security-activity
+Icon=org.basalt_os.SecurityActivity
+Terminal=false
+Categories=System;Security;Monitor;
+Keywords=security;selinux;secure boot;tpm;encryption;updates;audit;ledger;activity;agents;
+Keywords[pt_BR]=segurança;selinux;secure boot;tpm;criptografia;atualizações;auditoria;registro;atividade;agentes;
+StartupNotify=true

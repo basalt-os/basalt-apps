@@ -1,0 +1,41 @@
+[Unit]
+Description=Basalt security status (read-only, for the Security and Activity app)
+Documentation=https://github.com/basalt-os/basalt-apps/blob/main/docs/security-activity.md
+After=local-fs.target
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/basalt-apps/basalt-security-status serve
+Restart=on-failure
+RestartSec=2
+RuntimeDirectory=basalt-security-status
+RuntimeDirectoryMode=0755
+# Root for the files only root may read (the LUKS header, /.snapshots);
+# no capabilities, no network, nothing writable but its socket.
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+ProtectSystem=strict
+# read-only, not yes: the service must see which device holds /home.
+# SELinux keeps it away from the files there.
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+
+[Install]
+WantedBy=multi-user.target

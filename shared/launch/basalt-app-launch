@@ -1,0 +1,84 @@
+#!/usr/bin/bash
+# basalt-app-launch PROGRAM [ARGS...]: start a Basalt desktop app.
+#
+# Basalt apps run confined (their own SELinux domain, see
+# shared/selinux/basalt_app_base.te). They may not send messages on the
+# person's session bus: services there (the user's systemd, the keyring)
+# would let a confined program act as the person. What an app needs from
+# D-Bus goes through filtering proxies (xdg-dbus-proxy, the same
+# filtering Flatpak uses), started here in the person's own domain:
+#
+#   bus    the session bus, reduced to reading the desktop settings
+#          portal (light or dark mode, for window decorations and colors)
+#   a11y   the accessibility bus, reduced to what an accessible app
+#          needs, so screen readers work
+#
+# The sockets live in $XDG_RUNTIME_DIR/basalt-apps/, the one runtime
+# directory app domains may connect into. Without xdg-dbus-proxy the app
+# runs without D-Bus.
+set -u
+prog=${1:?usage: basalt-app-launch PROGRAM [ARGS...]}
+shift
+name=$(basename "$prog")
+dir=""
+pids=()
+app=""
+
+cleanup() {
+  [[ ${#pids[@]} -gt 0 ]] && kill "${pids[@]}" 2>/dev/null
+  [[ -n "$dir" ]] && rm -rf -- "$dir"
+}
+trap cleanup EXIT
+trap '[[ -n "$app" ]] && kill -TERM "$app" 2>/dev/null' TERM INT HUP
+
+wait_socket() {
+  local i
+  for i in $(seq 1 60); do
+    [[ -S "$1" ]] && return 0
+    sleep 0.05
+  done
+  return 1
+}
+
+run=${XDG_RUNTIME_DIR:-}
+if [[ -n "$run" && -d "$run" && -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] && command -v xdg-dbus-proxy >/dev/null; then
+  mkdir -p -m 0700 "$run/basalt-apps"
+  dir=$(mktemp -d "$run/basalt-apps/$name.XXXXXX")
+  # The real accessibility bus, asked before the session bus is narrowed.
+  a11y=$(busctl --user call org.a11y.Bus /org/a11y/bus org.a11y.Bus GetAddress 2>/dev/null | sed -n 's/^s "\(.*\)"$/\1/p')
+  xdg-dbus-proxy "$DBUS_SESSION_BUS_ADDRESS" "$dir/bus" --filter \
+    --call='org.freedesktop.portal.Desktop=org.freedesktop.portal.Settings.*@/org/freedesktop/portal/desktop' \
+    --broadcast='org.freedesktop.portal.Desktop=org.freedesktop.portal.Settings.SettingChanged@/org/freedesktop/portal/desktop' &
+  pids+=($!)
+  if [[ -n "$a11y" ]]; then
+    reg=org.a11y.atspi.Registry
+    xdg-dbus-proxy "$a11y" "$dir/a11y" --filter --sloppy-names \
+      --call="$reg=org.a11y.atspi.Socket.Embed@/org/a11y/atspi/accessible/root" \
+      --call="$reg=org.a11y.atspi.Socket.Unembed@/org/a11y/atspi/accessible/root" \
+      --call="$reg=org.a11y.atspi.Registry.GetRegisteredEvents@/org/a11y/atspi/registry" \
+      --call="$reg=org.a11y.atspi.DeviceEventController.GetKeystrokeListeners@/org/a11y/atspi/registry/deviceeventcontroller" \
+      --call="$reg=org.a11y.atspi.DeviceEventController.GetDeviceEventListeners@/org/a11y/atspi/registry/deviceeventcontroller" \
+      --call="$reg=org.a11y.atspi.DeviceEventController.NotifyListenersSync@/org/a11y/atspi/registry/deviceeventcontroller" \
+      --call="$reg=org.a11y.atspi.DeviceEventController.NotifyListenersAsync@/org/a11y/atspi/registry/deviceeventcontroller" &
+    pids+=($!)
+  fi
+  if wait_socket "$dir/bus"; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$dir/bus"
+  else
+    export DBUS_SESSION_BUS_ADDRESS="disabled:"
+  fi
+  if [[ -n "$a11y" ]] && wait_socket "$dir/a11y"; then
+    export AT_SPI_BUS_ADDRESS="unix:path=$dir/a11y"
+  fi
+else
+  # No proxy: no D-Bus at all rather than the unfiltered bus.
+  export DBUS_SESSION_BUS_ADDRESS="disabled:"
+fi
+
+"$prog" "$@" &
+app=$!
+wait "$app"
+rc=$?
+# A signal interrupts wait: wait again for the app to finish.
+while kill -0 "$app" 2>/dev/null; do wait "$app"; rc=$?; done
+exit "$rc"

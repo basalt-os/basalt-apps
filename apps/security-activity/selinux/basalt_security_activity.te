@@ -1,0 +1,200 @@
+policy_module(basalt_security_activity, 0.1.0)
+
+########################################
+#
+# Security and Activity (basalt-apps).
+#
+#   basalt_app_secact_t  the app (Qt QML), entered when the person's
+#                        session runs /usr/libexec/basalt-apps/
+#                        basalt-security-activity (the command
+#                        basalt-security-activity starts it through
+#                        basalt-app-launch, which gives it filtered D-Bus).
+#                        A Basalt app domain (basalt_app_base): no network,
+#                        nothing of the home directory but its export
+#                        folder. It reads through three local sockets:
+#                        basalt-ledger (records, status, integrity check),
+#                        basalt-security-status (below) and the shell
+#                        daemon (theme tokens; actions are proposals the
+#                        person confirms in the shell UI). It runs the
+#                        basalt-ledger command for signed exports and their
+#                        check, in its own domain.
+#   basalt_secstatus_t   basalt-security-status, the read-only system
+#                        service that reads what only root can: the LUKS
+#                        header (does the TPM unlock the disk?), snapper's
+#                        snapshot list, Secure Boot variables, the audit
+#                        suite results. No network, no capabilities, it
+#                        writes only its socket.
+#
+
+require {
+	attribute basalt_app_domain;
+}
+
+type basalt_app_secact_t;
+type basalt_app_secact_exec_t;
+application_domain(basalt_app_secact_t, basalt_app_secact_exec_t)
+basalt_app_domain_type(basalt_app_secact_t)
+basalt_app_wayland_client(basalt_app_secact_t)
+basalt_app_run_from_session(basalt_app_secact_t, basalt_app_secact_exec_t)
+
+# ~/basalt-exports: signed exports of the activity record.
+type basalt_app_secact_export_t;
+userdom_user_home_content(basalt_app_secact_export_t)
+
+type basalt_secstatus_t;
+type basalt_secstatus_exec_t;
+init_daemon_domain(basalt_secstatus_t, basalt_secstatus_exec_t)
+init_nnp_daemon_domain(basalt_secstatus_t)
+
+type basalt_secstatus_var_run_t;
+files_pid_file(basalt_secstatus_var_run_t)
+
+# /var/lib/basalt-security-status: the update list that
+# basalt-security-status-updates.service has dnf write (dnf in its own
+# domain; systemd opens the output files).
+type basalt_secstatus_var_lib_t;
+files_type(basalt_secstatus_var_lib_t)
+
+########################################
+#
+# basalt_app_secact_t: the app
+#
+
+# Its own program and the basalt-ledger command (bin_t), run in this
+# domain: no transition, so the command has exactly the app's access.
+allow basalt_app_secact_t basalt_app_secact_exec_t:file { map read execute execute_no_trans getattr };
+corecmd_exec_bin(basalt_app_secact_t)
+corecmd_read_bin_symlinks(basalt_app_secact_t)
+
+# The export folder: create it in the home directory, write files in it.
+userdom_user_home_dir_filetrans(basalt_app_secact_t, basalt_app_secact_export_t, dir, "basalt-exports")
+manage_dirs_pattern(basalt_app_secact_t, basalt_app_secact_export_t, basalt_app_secact_export_t)
+manage_files_pattern(basalt_app_secact_t, basalt_app_secact_export_t, basalt_app_secact_export_t)
+userdom_search_user_home_dirs(basalt_app_secact_t)
+
+# The ledger's socket (the ledger answers with the person's own records;
+# the ledger refuses records from app domains, see basalt-ledger's
+# producer rules) and its published export keys
+# (/var/log/basalt-ledger/keys/*.pub, world-readable; the chain files are
+# root's alone by their permissions).
+basalt_ledger_stream_connect(basalt_app_secact_t)
+basalt_ledger_read_files(basalt_app_secact_t)
+
+# The status service's socket.
+basalt_secstatus_stream_connect(basalt_app_secact_t)
+
+# The shell daemon's socket: read the theme, propose actions, follow the
+# person's decision. Never confirm: only basalt_shell_ui_t may.
+basalt_shell_request(basalt_app_secact_t)
+
+# SELinux state for the overview (the status service reports it too).
+selinux_get_enforce_mode(basalt_app_secact_t)
+
+# The clipboard goes through the compositor (Wayland data device): no
+# extra rule.
+
+########################################
+#
+# basalt_secstatus_t: the read-only status service
+#
+
+allow basalt_secstatus_t self:process { getsched signal_perms };
+allow basalt_secstatus_t self:fifo_file rw_fifo_file_perms;
+allow basalt_secstatus_t self:unix_stream_socket { create_stream_socket_perms listen accept };
+allow basalt_secstatus_t self:unix_dgram_socket create_socket_perms;
+
+manage_dirs_pattern(basalt_secstatus_t, basalt_secstatus_var_run_t, basalt_secstatus_var_run_t)
+manage_sock_files_pattern(basalt_secstatus_t, basalt_secstatus_var_run_t, basalt_secstatus_var_run_t)
+files_pid_filetrans(basalt_secstatus_t, basalt_secstatus_var_run_t, { dir sock_file })
+
+kernel_read_system_state(basalt_secstatus_t)
+# Go's listen reads net.core.somaxconn for the socket's backlog.
+kernel_read_net_sysctls(basalt_secstatus_t)
+dev_read_sysfs(basalt_secstatus_t)
+dev_read_urand(basalt_secstatus_t)
+files_read_etc_files(basalt_secstatus_t)
+miscfiles_read_localization(basalt_secstatus_t)
+logging_send_syslog_msg(basalt_secstatus_t)
+# Who is an administrator (members of wheel) gets the lists.
+auth_read_passwd(basalt_secstatus_t)
+
+# SELinux: the mode now and the configured one.
+selinux_get_enforce_mode(basalt_secstatus_t)
+seutil_read_config(basalt_secstatus_t)
+
+# Secure Boot variables (read only), kernel lockdown, the TPM in sysfs.
+fs_search_efivarfs_dirs(basalt_secstatus_t)
+fs_read_efivarfs_files(basalt_secstatus_t)
+kernel_read_security_state(basalt_secstatus_t)
+
+# The LUKS header of the volume under / and /home: only its first
+# megabytes are read (the binary header and its JSON metadata). Raw read
+# access is what this needs; the volume's contents are encrypted there.
+storage_raw_read_fixed_disk(basalt_secstatus_t)
+dev_getattr_all_blk_files(basalt_secstatus_t)
+dev_list_all_dev_nodes(basalt_secstatus_t)
+fs_getattr_all_fs(basalt_secstatus_t)
+
+# Updates: the list dnf wrote, the rpm database's time, the package
+# metadata's time (getattr only, below).
+read_files_pattern(basalt_secstatus_t, basalt_secstatus_var_lib_t, basalt_secstatus_var_lib_t)
+list_dirs_pattern(basalt_secstatus_t, basalt_secstatus_var_lib_t, basalt_secstatus_var_lib_t)
+files_search_var_lib(basalt_secstatus_t)
+files_getattr_all_files(basalt_secstatus_t)
+files_list_var(basalt_secstatus_t)
+
+# The audit suite's results (/var/lib/basalt-audit, var_lib_t).
+files_read_var_lib_files(basalt_secstatus_t)
+files_list_var_lib(basalt_secstatus_t)
+
+# Snapshot descriptions (/.snapshots/N/info.xml), read only.
+optional_policy(`
+	gen_require(`
+		type snapperd_data_t, snapperd_conf_t;
+	')
+	list_dirs_pattern(basalt_secstatus_t, snapperd_data_t, snapperd_data_t)
+	read_files_pattern(basalt_secstatus_t, snapperd_data_t, snapperd_data_t)
+	read_files_pattern(basalt_secstatus_t, snapperd_conf_t, snapperd_conf_t)
+	list_dirs_pattern(basalt_secstatus_t, snapperd_conf_t, snapperd_conf_t)
+')
+
+########################################
+#
+# Clients of the status service: people's sessions and the app.
+#
+
+gen_require(`
+	type unconfined_t;
+	attribute userdomain;
+')
+basalt_secstatus_stream_connect(unconfined_t)
+basalt_secstatus_stream_connect(userdomain)
+
+# dnf, run by basalt-security-status-updates.service in its own domain,
+# writes the update list to the files systemd (init_t) opens for it.
+gen_require(`
+	type init_t;
+')
+manage_files_pattern(init_t, basalt_secstatus_var_lib_t, basalt_secstatus_var_lib_t)
+optional_policy(`
+	gen_require(`
+		type rpm_t;
+	')
+	allow rpm_t basalt_secstatus_var_lib_t:file { getattr write append ioctl };
+')
+
+########################################
+#
+# Invariants: the app may never become, trace or talk to the shell UI
+# (the only domain the shell lets confirm), or reach the network.
+#
+
+gen_require(`
+	type basalt_shell_t, basalt_shell_ui_t, basalt_shell_ui_exec_t;
+')
+neverallow basalt_app_secact_t basalt_shell_ui_t:process { transition dyntransition ptrace };
+neverallow basalt_app_secact_t basalt_shell_ui_t:unix_stream_socket connectto;
+neverallow basalt_app_secact_t basalt_shell_ui_exec_t:file { entrypoint execute };
+neverallow basalt_app_secact_t { basalt_shell_t basalt_shell_ui_t }:process { transition dyntransition ptrace };
+neverallow basalt_secstatus_t self:{ tcp_socket udp_socket rawip_socket } create;
+neverallow basalt_secstatus_t self:capability { sys_admin sys_rawio sys_ptrace setuid setgid net_admin net_raw sys_module };

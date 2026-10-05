@@ -1,0 +1,11 @@
+[Unit]
+Description=List the package updates waiting, a few minutes after start and every 3 hours
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=3h
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

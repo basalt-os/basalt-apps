@@ -1,0 +1,4 @@
+# basalt_app_base labels no installed files. Its runtime types get set when
+# the objects are created (type transitions in basalt_app_base.te): the
+# Wayland socket of the compositor and $XDG_RUNTIME_DIR/basalt-apps. The
+# base policy marks /run/user/N/* as <<none>>, so restorecon leaves them be.

@@ -1,0 +1,169 @@
+## <summary>Basalt desktop apps: shared types and rules for app domains.</summary>
+## <desc>
+##	<p>
+##	Every Basalt desktop app domain calls basalt_app_domain_type() and
+##	basalt_app_wayland_client(), then adds only the reads its pages need.
+##	None of these interfaces grants network access, the person's files,
+##	credentials or privilege, and the base module's neverallow rules keep
+##	it that way.
+##	</p>
+## </desc>
+
+########################################
+## <summary>
+##	Make a type a Basalt app domain: the family attribute and the
+##	baseline every app needs (process basics, the system's libraries,
+##	locale and configuration, its own temporary files).
+## </summary>
+## <param name="domain">
+##	<summary>Domain type.</summary>
+## </param>
+#
+interface(`basalt_app_domain_type',`
+	gen_require(`
+		attribute basalt_app_domain;
+		type basalt_app_tmpfs_t;
+	')
+
+	typeattribute $1 basalt_app_domain;
+
+	# execmem: Mesa compiles shaders to machine code with llvmpipe on
+	# machines without a GPU. The QML engine itself runs without JIT.
+	allow $1 self:process { fork sigchld sigkill signull signal getsched setsched getpgid getcap getattr setrlimit getsession execmem };
+	allow $1 self:fifo_file rw_fifo_file_perms;
+	allow $1 self:unix_stream_socket { create_stream_socket_perms connectto };
+	allow $1 self:unix_dgram_socket { create_socket_perms sendto };
+	allow $1 self:netlink_kobject_uevent_socket create_socket_perms;
+	allow $1 self:sem create_sem_perms;
+	allow $1 self:shm create_shm_perms;
+
+	kernel_read_system_state($1)
+	kernel_read_kernel_sysctls($1)
+	dev_read_sysfs($1)
+	dev_read_urand($1)
+	dev_read_rand($1)
+	dev_rw_null($1)
+	dev_rw_zero($1)
+	fs_getattr_xattr_fs($1)
+	fs_getattr_tmpfs($1)
+	fs_search_cgroup_dirs($1)
+	fs_read_cgroup_files($1)
+
+	files_read_etc_files($1)
+	files_read_etc_runtime_files($1)
+	files_read_usr_files($1)
+	files_read_usr_symlinks($1)
+	files_search_var($1)
+	files_search_var_lib($1)
+	files_search_pids($1)
+	libs_use_ld_so($1)
+	libs_use_shared_libs($1)
+	miscfiles_read_localization($1)
+	miscfiles_read_generic_certs($1)
+	miscfiles_read_fonts($1)
+	miscfiles_read_hwdata($1)
+	auth_read_passwd($1)
+	udev_read_db($1)
+	init_read_state($1)
+	# Messages go to the journal (Qt logs there).
+	logging_send_syslog_msg($1)
+	init_search_pid_dirs($1)
+
+	# Its own shared memory files (memfd): the QML engine stack, buffers.
+	# Not executable: apps run the QML interpreter, without JIT.
+	manage_files_pattern($1, basalt_app_tmpfs_t, basalt_app_tmpfs_t)
+	allow $1 basalt_app_tmpfs_t:file map;
+	# The QML engine probes once whether it may JIT; it runs fine without.
+	dontaudit $1 basalt_app_tmpfs_t:file execmod;
+	fs_tmpfs_filetrans($1, basalt_app_tmpfs_t, file)
+')
+
+########################################
+## <summary>
+##	A graphical client of the person's Wayland compositor: the
+##	compositor's socket (basalt_app_wayland_sock_t) and nothing else of
+##	the runtime directory but the app's D-Bus proxies
+##	(basalt_app_runtime_t, see basalt-app-launch), the GPU render nodes,
+##	shared memory buffers, and the read-only parts of the home directory a
+##	toolkit looks at (font and shader caches, toolkit settings). Writes
+##	to those caches are denied without an audit message: apps run
+##	without them.
+## </summary>
+## <param name="domain">
+##	<summary>Domain type.</summary>
+## </param>
+#
+interface(`basalt_app_wayland_client',`
+	gen_require(`
+		type unconfined_t, user_home_dir_t, user_home_t;
+		type cache_home_t, config_home_t, data_home_t;
+		type basalt_app_wayland_sock_t, basalt_app_runtime_t;
+	')
+
+	# The compositor and the proxies run in the domain of the person.
+	userdom_search_user_tmp_dirs($1)
+	allow $1 basalt_app_wayland_sock_t:sock_file write_sock_file_perms;
+	allow $1 basalt_app_runtime_t:dir search_dir_perms;
+	allow $1 basalt_app_runtime_t:sock_file write_sock_file_perms;
+	allow $1 unconfined_t:unix_stream_socket connectto;
+	# Buffers and file descriptors the compositor passes (keymaps,
+	# clipboard pipes).
+	fs_rw_inherited_tmpfs_files($1)
+	allow $1 unconfined_t:fd use;
+	allow $1 unconfined_t:fifo_file { getattr read write };
+	allow $1 unconfined_t:unix_stream_socket { read write getattr };
+
+	# The GPU (Mesa render nodes).
+	dev_rw_dri($1)
+	dev_map_dri($1)
+
+	# Read-only home: the directories on the way, caches and toolkit
+	# settings (fontconfig, Mesa, Qt).
+	allow $1 user_home_dir_t:dir search_dir_perms;
+	# ~/.local carries an old GNOME label on Fedora; only passing through.
+	optional_policy(`
+		gen_require(`
+			type gconf_home_t;
+		')
+		allow $1 gconf_home_t:dir search_dir_perms;
+	')
+	list_dirs_pattern($1, { cache_home_t config_home_t data_home_t }, { cache_home_t config_home_t data_home_t })
+	read_files_pattern($1, { cache_home_t config_home_t data_home_t }, { cache_home_t config_home_t data_home_t })
+	read_lnk_files_pattern($1, { cache_home_t config_home_t data_home_t }, { cache_home_t config_home_t data_home_t })
+	# Toolkit settings are watched, so a theme change applies live.
+	allow $1 config_home_t:dir watch;
+	dontaudit $1 { cache_home_t config_home_t data_home_t }:dir { write add_name remove_name create };
+	dontaudit $1 { cache_home_t config_home_t data_home_t }:file { write create unlink lock };
+	dontaudit $1 user_home_t:dir { read write add_name };
+	dontaudit $1 user_home_t:file { read write };
+')
+
+########################################
+## <summary>
+##	Run the app from the person's session: the session (unconfined_t)
+##	enters the app domain when it executes the app's program.
+## </summary>
+## <param name="domain">
+##	<summary>Domain type.</summary>
+## </param>
+## <param name="entry_point">
+##	<summary>Type of the app's program.</summary>
+## </param>
+#
+interface(`basalt_app_run_from_session',`
+	gen_require(`
+		type unconfined_t;
+		role unconfined_r;
+	')
+
+	domtrans_pattern(unconfined_t, $2, $1)
+	role unconfined_r types $1;
+	# Keep the session environment (no secure-exec scrubbing): Qt ignores
+	# its platform theme and window decoration settings in a secure
+	# exec, and the app would not follow the desktop. The session that
+	# starts the app is the person, who could run the same code unconfined.
+	allow unconfined_t $1:process noatsecure;
+	allow $1 unconfined_t:process sigchld;
+	allow $1 unconfined_t:fifo_file rw_inherited_fifo_file_perms;
+	userdom_use_inherited_user_terminals($1)
+')

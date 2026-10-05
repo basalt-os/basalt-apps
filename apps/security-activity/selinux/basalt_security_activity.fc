@@ -1,0 +1,5 @@
+/usr/libexec/basalt-apps/basalt-security-activity			--	gen_context(system_u:object_r:basalt_app_secact_exec_t,s0)
+/usr/libexec/basalt-apps/basalt-security-status				--	gen_context(system_u:object_r:basalt_secstatus_exec_t,s0)
+/run/basalt-security-status(/.*)?						gen_context(system_u:object_r:basalt_secstatus_var_run_t,s0)
+/var/lib/basalt-security-status(/.*)?					gen_context(system_u:object_r:basalt_secstatus_var_lib_t,s0)
+HOME_DIR/basalt-exports(/.*)?						gen_context(system_u:object_r:basalt_app_secact_export_t,s0)

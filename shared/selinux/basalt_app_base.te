@@ -1,0 +1,73 @@
+policy_module(basalt_app_base, 0.1.0)
+
+# Basalt desktop apps: what every Basalt app domain shares, in the style
+# of the agent family's basalt_agent_base. It declares the attribute that
+# marks an app domain and the rules no app domain may ever be given
+# (neverallow; checked when the policy is built with expand-check, and by
+# every module compiled against this one).
+#
+# Model: an app shows and explains; it reads what it shows and nothing
+# else, has no network, writes only its own files, and changes nothing of
+# the system. Changes go to the shell as typed actions the person
+# confirms; an app may request, never confirm (the shell lets only its UI
+# domain confirm; each app module also states that its domain can never
+# become, trace or reach the shell UI).
+#
+# Other modules use the interfaces in basalt_app_base.if. App domains are
+# named basalt_app_<app>_t: basalt-ledger refuses records from them (apps
+# read the activity record, they never write it).
+
+attribute basalt_app_domain;
+
+# Shared memory files of app domains (memfd: the QML engine's stack,
+# Wayland buffers the app creates).
+type basalt_app_tmpfs_t;
+files_tmpfs_file(basalt_app_tmpfs_t)
+
+# The Wayland socket of the person's compositor ($XDG_RUNTIME_DIR/wayland-N).
+# It gets its own type so that app domains can connect to it and to no
+# other socket of the person's runtime directory (the user's systemd
+# manager, the keyring, PipeWire all listen there as user_tmp_t).
+type basalt_app_wayland_sock_t;
+userdom_user_tmp_content(basalt_app_wayland_sock_t)
+
+# $XDG_RUNTIME_DIR/basalt-apps: the filtering D-Bus proxies that
+# basalt-app-launch starts for each app (desktop settings, accessibility).
+type basalt_app_runtime_t;
+userdom_user_tmp_content(basalt_app_runtime_t)
+
+gen_require(`
+	type unconfined_t, user_tmp_t;
+')
+# The compositor (sway, in the person's domain) creates the socket, the
+# launcher (also the person) the proxy directory.
+type_transition unconfined_t user_tmp_t:sock_file basalt_app_wayland_sock_t "wayland-0";
+type_transition unconfined_t user_tmp_t:sock_file basalt_app_wayland_sock_t "wayland-1";
+type_transition unconfined_t user_tmp_t:sock_file basalt_app_wayland_sock_t "wayland-2";
+type_transition unconfined_t user_tmp_t:sock_file basalt_app_wayland_sock_t "wayland-3";
+type_transition unconfined_t user_tmp_t:dir basalt_app_runtime_t "basalt-apps";
+
+########################################
+#
+# Never, for any app domain
+#
+
+gen_require(`
+	type ssh_home_t, gpg_secret_t, home_cert_t, user_home_t, shadow_t;
+	type sudo_exec_t, security_t;
+')
+
+# No network of its own: no IP sockets at all (local Unix sockets only).
+neverallow basalt_app_domain self:{ tcp_socket udp_socket rawip_socket sctp_socket icmp_socket } create;
+# Credentials: SSH and GnuPG keys, user certificates, the password database.
+neverallow basalt_app_domain { ssh_home_t gpg_secret_t home_cert_t }:file { open read execute };
+neverallow basalt_app_domain shadow_t:file { open read };
+# No socket of the person's runtime directory but the compositor's and the
+# app proxies' (above): no D-Bus session bus, systemd, keyring, PipeWire.
+neverallow basalt_app_domain user_tmp_t:sock_file write;
+# The person's files: never written (an app's own files have their own type).
+neverallow basalt_app_domain user_home_t:file { write append create unlink rename };
+# No privilege.
+neverallow basalt_app_domain self:capability { setuid setgid sys_admin sys_ptrace dac_override dac_read_search fowner chown };
+neverallow basalt_app_domain sudo_exec_t:file execute;
+neverallow basalt_app_domain security_t:security { load_policy setenforce setbool };

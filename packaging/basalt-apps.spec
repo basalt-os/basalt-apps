@@ -1,0 +1,193 @@
+# Basalt OS desktop apps. One source package; each app is its own binary
+# package with its -selinux subpackage, on the shared app family module
+# (basalt-apps-selinux).
+%global debug_package %{nil}
+%global selinuxtype targeted
+
+Name:           basalt-apps
+Version:        %{basalt_version}
+Release:        1%{?dist}
+Summary:        Basalt OS desktop apps
+License:        Apache-2.0
+URL:            https://github.com/basalt-os/basalt-apps
+Source0:        basalt-apps-%{version}.tar.gz
+
+BuildRequires:  cmake >= 3.21
+BuildRequires:  gcc-c++
+BuildRequires:  make
+BuildRequires:  golang >= 1.25
+BuildRequires:  qt6-qtbase-devel >= 6.8
+BuildRequires:  qt6-qtdeclarative-devel
+BuildRequires:  qt6-qttools-devel
+BuildRequires:  qt6-linguist
+BuildRequires:  desktop-file-utils
+BuildRequires:  libappstream-glib
+BuildRequires:  systemd-rpm-macros
+BuildRequires:  selinux-policy-devel
+BuildRequires:  bzip2
+# Interface files of the shell and ledger modules the app policy uses.
+BuildRequires:  basalt-shell-selinux
+BuildRequires:  basalt-ledger-selinux
+
+%description
+Desktop apps of Basalt OS for its own tools, in Qt 6 QML with the shell's
+design tokens.
+
+%package selinux
+Summary:        SELinux base module of the Basalt desktop apps
+BuildArch:      noarch
+Requires:       selinux-policy-%{selinuxtype}
+Requires(post): selinux-policy-%{selinuxtype}
+%{?selinux_requires}
+
+%description selinux
+The basalt_app_base module: the attribute every Basalt desktop app domain
+carries, the baseline of a confined graphical client (Wayland, GPU,
+session bus, fonts) and the rules no app domain may ever be given (no
+network, no credentials, no writes to the person's files, no privilege).
+
+%package -n basalt-security-activity
+Summary:        Security and Activity: how this computer is protected, and what agents did
+Requires:       basalt-ledger
+Requires:       qt6-qtdeclarative
+Requires:       qt6-qtsvg
+Requires:       qt6-qtwayland
+# Filtered D-Bus for the confined app (desktop settings, accessibility).
+Requires:       xdg-dbus-proxy
+Requires:       /usr/bin/busctl
+Requires:       (basalt-security-activity-selinux = %{version}-%{release} if selinux-policy-%{selinuxtype})
+Recommends:     basalt-shell
+Recommends:     basalt-snapshots
+%{?systemd_requires}
+
+%description -n basalt-security-activity
+A desktop app that shows the security state of a Basalt OS computer in
+plain language (SELinux, Secure Boot and its keys, the security chip and
+disk unlock, disk encryption, updates, the latest AI audit suite run,
+snapshots), each with what it means and what to do, and the activity
+record of basalt-ledger: what AI agents, the assistant, administrators
+and the system did, with filters, search, an integrity check and signed
+exports. It reads only; anything that would change the system is
+proposed to the Basalt shell, which asks the person to confirm.
+Includes basalt-security-status, the read-only system service that
+reports what only root can read (the LUKS header, the snapshot list).
+
+%package -n basalt-security-activity-selinux
+Summary:        SELinux policy for Security and Activity
+BuildArch:      noarch
+Requires:       selinux-policy-%{selinuxtype}
+Requires(post): selinux-policy-%{selinuxtype}
+Requires:       %{name}-selinux = %{version}-%{release}
+Requires(post): %{name}-selinux = %{version}-%{release}
+Requires:       basalt-shell-selinux
+Requires(post): basalt-shell-selinux
+Requires:       basalt-ledger-selinux
+Requires(post): basalt-ledger-selinux
+%{?selinux_requires}
+
+%description -n basalt-security-activity-selinux
+SELinux module basalt_security_activity: the app's domain
+basalt_app_secact_t (a Basalt app domain: no network, reads through the
+ledger, status and shell sockets, writes only ~/basalt-exports) and the
+status service's domain basalt_secstatus_t (read only, no network).
+
+%prep
+%autosetup
+
+%build
+export GOFLAGS="-trimpath -mod=readonly -buildmode=pie" GOTOOLCHAIN=local GOPROXY=off
+%cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo
+%cmake_build
+make helpers VERSION=%{version} GOFLAGS="$GOFLAGS" CGO_ENABLED=1 GOLDFLAGS="-linkmode=external"
+make selinux
+
+%install
+%cmake_install
+install -Dm755 build/bin/basalt-security-status %{buildroot}%{_libexecdir}/basalt-apps/basalt-security-status
+for f in basalt-security-status.service basalt-security-status-updates.service basalt-security-status-updates.timer; do
+    install -Dpm 0644 apps/security-activity/data/systemd/$f %{buildroot}%{_unitdir}/$f
+done
+install -Dpm 0644 apps/security-activity/data/systemd/80-basalt-security-status.preset %{buildroot}%{_presetdir}/80-basalt-security-status.preset
+install -d -m 0755 %{buildroot}%{_sharedstatedir}/basalt-security-status
+for m in basalt_app_base basalt_security_activity; do
+    bzip2 -9 -c build/selinux/$m.pp >$m.pp.bz2
+    install -Dpm 0644 $m.pp.bz2 %{buildroot}%{_datadir}/selinux/packages/%{selinuxtype}/$m.pp.bz2
+done
+install -Dpm 0644 shared/selinux/basalt_app_base.if %{buildroot}%{_datadir}/selinux/devel/include/distributed/basalt_app_base.if
+install -Dpm 0644 apps/security-activity/selinux/basalt_security_activity.if %{buildroot}%{_datadir}/selinux/devel/include/distributed/basalt_security_activity.if
+
+%check
+export GOFLAGS="-mod=readonly" GOTOOLCHAIN=local GOPROXY=off
+(cd apps/security-activity/helper && go test ./...)
+desktop-file-validate %{buildroot}%{_datadir}/applications/org.basalt_os.SecurityActivity.desktop
+appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/org.basalt_os.SecurityActivity.metainfo.xml
+
+%post -n basalt-security-activity
+%systemd_post basalt-security-status.service basalt-security-status-updates.timer
+
+%preun -n basalt-security-activity
+%systemd_preun basalt-security-status.service basalt-security-status-updates.timer basalt-security-status-updates.service
+
+%postun -n basalt-security-activity
+%systemd_postun_with_restart basalt-security-status.service
+
+%pre selinux
+%selinux_relabel_pre -s %{selinuxtype}
+
+%post selinux
+%selinux_modules_install -s %{selinuxtype} %{_datadir}/selinux/packages/%{selinuxtype}/basalt_app_base.pp.bz2
+
+%postun selinux
+if [ $1 -eq 0 ]; then
+    %selinux_modules_uninstall -s %{selinuxtype} basalt_app_base
+fi
+
+%posttrans selinux
+%selinux_relabel_post -s %{selinuxtype}
+
+%pre -n basalt-security-activity-selinux
+%selinux_relabel_pre -s %{selinuxtype}
+
+%post -n basalt-security-activity-selinux
+%selinux_modules_install -s %{selinuxtype} %{_datadir}/selinux/packages/%{selinuxtype}/basalt_security_activity.pp.bz2
+
+%postun -n basalt-security-activity-selinux
+if [ $1 -eq 0 ]; then
+    %selinux_modules_uninstall -s %{selinuxtype} basalt_security_activity
+fi
+
+%posttrans -n basalt-security-activity-selinux
+%selinux_relabel_post -s %{selinuxtype}
+
+%files selinux
+%license LICENSE NOTICE
+%{_datadir}/selinux/packages/%{selinuxtype}/basalt_app_base.pp.bz2
+%{_datadir}/selinux/devel/include/distributed/basalt_app_base.if
+
+%files -n basalt-security-activity
+%license LICENSE NOTICE
+%doc README.md docs/security-activity.md
+%{_bindir}/basalt-security-activity
+%dir %{_libexecdir}/basalt-apps
+%{_libexecdir}/basalt-apps/basalt-app-launch
+%{_libexecdir}/basalt-apps/basalt-security-activity
+%{_libexecdir}/basalt-apps/basalt-security-status
+%{_unitdir}/basalt-security-status.service
+%{_unitdir}/basalt-security-status-updates.service
+%{_unitdir}/basalt-security-status-updates.timer
+%{_presetdir}/80-basalt-security-status.preset
+%dir %{_sharedstatedir}/basalt-security-status
+%{_datadir}/applications/org.basalt_os.SecurityActivity.desktop
+%{_datadir}/icons/hicolor/scalable/apps/org.basalt_os.SecurityActivity.svg
+%{_metainfodir}/org.basalt_os.SecurityActivity.metainfo.xml
+
+%files -n basalt-security-activity-selinux
+%{_datadir}/selinux/packages/%{selinuxtype}/basalt_security_activity.pp.bz2
+%{_datadir}/selinux/devel/include/distributed/basalt_security_activity.if
+
+%changelog
+* Mon Oct 05 2026 Basalt OS developers - 0.1.0-1
+- Security and Activity, the first Basalt desktop app: the security
+  overview in plain language and the activity record timeline with
+  filters, search, integrity check and signed exports; English and
+  Brazilian Portuguese.

@@ -1,0 +1,19 @@
+[Unit]
+Description=List the package updates waiting (for the Security and Activity app)
+Documentation=https://github.com/basalt-os/basalt-apps/blob/main/docs/security-activity.md
+After=dnf-makecache.service
+ConditionPathExists=/usr/bin/dnf5
+
+[Service]
+Type=oneshot
+# dnf runs in its own domain and uses only the package metadata already
+# downloaded (dnf-makecache.timer refreshes it); it changes nothing.
+# Exit status 100 means "updates are available".
+ExecStart=/usr/bin/dnf5 --cacheonly --quiet check-upgrade
+SuccessExitStatus=100
+StateDirectory=basalt-security-status
+StateDirectoryMode=0755
+StandardOutput=truncate:/var/lib/basalt-security-status/updates.txt
+StandardError=truncate:/var/lib/basalt-security-status/updates.err
+Nice=10
+IOSchedulingClass=idle

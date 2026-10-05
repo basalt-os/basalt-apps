@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.basalt_os.SecurityActivity</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>Security and Activity</name>
+  <name xml:lang="pt-BR">Segurança e Atividade</name>
+  <summary>See how this computer is protected and what agents did</summary>
+  <summary xml:lang="pt-BR">Veja como este computador está protegido e o que os agentes fizeram</summary>
+  <description>
+    <p>
+      The security state of a Basalt OS computer in plain language (SELinux,
+      Secure Boot, the security chip, disk encryption, updates, the AI audit
+      suite and snapshots), each with what it means and what to do, and the
+      activity record of what AI agents, the assistant, administrators and
+      the system did, with filters, search, an integrity check and signed
+      exports.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.basalt_os.SecurityActivity.desktop</launchable>
+  <url type="homepage">https://github.com/basalt-os/basalt-apps</url>
+  <developer id="org.basalt-os">
+    <name>Basalt OS</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-10-05"/>
+  </releases>
+</component>

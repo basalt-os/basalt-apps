@@ -1,0 +1,3 @@
+# The read-only status service of the Security and Activity app.
+enable basalt-security-status.service
+enable basalt-security-status-updates.timer

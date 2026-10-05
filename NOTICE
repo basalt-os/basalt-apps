@@ -1,0 +1,13 @@
+Basalt desktop apps
+Copyright 2026 Edimar Cardoso and the Basalt OS contributors.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The compiled SELinux policy modules in the basalt-apps-selinux and
+basalt-security-activity-selinux packages contain expansions of the SELinux
+reference policy macros (selinux-policy-devel, GPL-2.0-or-later). Their
+sources in shared/selinux and apps/*/selinux are Apache-2.0.
+
+The apps are built with Qt (LGPL-3.0, The Qt Company and contributors) and
+use xdg-dbus-proxy (LGPL-2.1-or-later) at run time; they are separate
+programs, not part of this repository.

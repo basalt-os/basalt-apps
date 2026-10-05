@@ -1,0 +1,4 @@
+#!/usr/bin/sh
+# Security and Activity: start the app through the Basalt app launcher
+# (filtered D-Bus for the desktop settings and accessibility).
+exec /usr/libexec/basalt-apps/basalt-app-launch /usr/libexec/basalt-apps/basalt-security-activity "$@"
