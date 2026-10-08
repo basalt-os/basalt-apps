@@ -143,6 +143,16 @@ files_search_var_lib(basalt_secstatus_t)
 files_getattr_all_files(basalt_secstatus_t)
 files_list_var(basalt_secstatus_t)
 
+# dnf's metadata cache (/var/cache/libdnf5/<repo>-<hash>, rpm_var_cache_t):
+# the repository directories are listed to find the newest repomd.xml
+# (its time only, files_getattr_all_files above). Nothing is read inside.
+optional_policy(`
+	gen_require(`
+		type rpm_var_cache_t;
+	')
+	list_dirs_pattern(basalt_secstatus_t, rpm_var_cache_t, rpm_var_cache_t)
+')
+
 # The audit suite's results (/var/lib/basalt-audit, var_lib_t).
 files_read_var_lib_files(basalt_secstatus_t)
 files_list_var_lib(basalt_secstatus_t)

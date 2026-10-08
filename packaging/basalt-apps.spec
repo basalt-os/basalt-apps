@@ -189,6 +189,16 @@ fi
 %{_datadir}/selinux/devel/include/distributed/basalt_security_activity.if
 
 %changelog
+* Thu Oct 08 2026 Basalt OS developers - 0.2.1-1
+- Security and Activity: every action button works again (Ask the
+  assistant, I accept this risk, Run audit, Check now, Review again).
+  In 0.2.0 each button's maximum width was bound to its own layout's
+  width, which locked both at 0 px: the label drew, but no click or key
+  reached the button. make test now checks the QML for such loops.
+- The status service may list dnf's repository cache directories
+  (rpm_var_cache_t) to find the newest metadata; it was denied and
+  reported itself as an SELinux note.
+
 * Thu Oct 08 2026 Basalt OS developers - 0.2.0-1
 - Security and Activity acts through the assistant and the approval gate:
   Run audit (installs the AI audit suite when missing), Check now for

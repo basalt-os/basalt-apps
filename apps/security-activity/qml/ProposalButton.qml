@@ -67,7 +67,11 @@ ColumnLayout {
         enabled: p.phase !== "waiting"
         Accessible.description: p.action.hint || ""
         Layout.alignment: Qt.AlignLeft
-        Layout.maximumWidth: p.width
+        // No Layout.maximumWidth bound to p.width: a layout takes its
+        // maximum from its children, so that binding locked p (and the
+        // button) at 0 px wide; the label still drew, but no click or key
+        // reached it (0.2.0, every action of the app). A long label
+        // shrinks and elides through the button's minimum width (0).
         onClicked: p.run()
     }
     Txt {

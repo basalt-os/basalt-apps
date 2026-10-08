@@ -30,7 +30,7 @@ SELINUX_EXTRA_IF ?=
 HELPER := apps/security-activity/helper
 SA := apps/security-activity
 
-.PHONY: all build qt helpers test go-test qmllint i18n selinux install rpm clean help
+.PHONY: all build qt helpers test go-test qmllint layout-check i18n selinux install rpm clean help
 
 all: build
 
@@ -48,7 +48,7 @@ helpers:
 	cd $(HELPER) && CGO_ENABLED=$(CGO_ENABLED) $(GO) build $(GOFLAGS) -tags osusergo,netgo -ldflags "$(GOLDFLAGS) -X main.version=$(VERSION)" \
 		-o $(abspath $(BUILD))/bin/basalt-security-status ./cmd/basalt-security-status
 
-test: go-test qmllint
+test: go-test qmllint layout-check
 
 go-test:
 	cd $(HELPER) && $(GO) vet ./... && $(GO) test ./...
@@ -57,6 +57,11 @@ go-test:
 # Lint the module copies in the build tree (they carry the qmldir files).
 qmllint: qt
 	cd $(BUILD)/qt/qml && $(QMLLINT) --max-warnings 0 -I . Basalt/Ui/*.qml BasaltSecurityActivity/qml/*.qml
+
+# A layout's maximum size comes from its children: a child bound to the
+# layout's own size locks both at 0 (no clicks). See the script.
+layout-check:
+	python3 scripts/check-layout-loops.py apps/*/qml/*.qml shared/ui/*.qml
 
 i18n:
 	$(CMAKE) -S . -B $(BUILD)/qt
