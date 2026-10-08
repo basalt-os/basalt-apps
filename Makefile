@@ -75,6 +75,7 @@ install:
 	install -Dm644 $(SA)/data/systemd/basalt-security-status-updates.service $(DESTDIR)$(UNITDIR)/basalt-security-status-updates.service
 	install -Dm644 $(SA)/data/systemd/basalt-security-status-updates.timer $(DESTDIR)$(UNITDIR)/basalt-security-status-updates.timer
 	install -Dm644 $(SA)/data/systemd/80-basalt-security-status.preset $(DESTDIR)$(PRESETDIR)/80-basalt-security-status.preset
+	install -Dm644 $(SA)/data/systemd/50-basalt-security-status.conf $(DESTDIR)$(UNITDIR)/basalt-updates-check.service.d/50-basalt-security-status.conf
 
 rpm:
 	scripts/build-rpm.sh

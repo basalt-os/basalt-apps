@@ -366,3 +366,56 @@ func TestParseSigListsSkipsGarbage(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+func TestParseChange(t *testing.T) {
+	cases := []struct {
+		desc, action string
+		pkgs         []string
+		count        int
+	}{
+		{"dnf -y install basalt-security-activity basalt-security-activity-selinux basalt-apps-selinux basalt-backgrounds", "install",
+			[]string{"basalt-security-activity", "basalt-security-activity-selinux", "basalt-apps-selinux"}, 4},
+		{"dnf -y mark user grub2-tools tpm2-tss", "mark", []string{"grub2-tools", "tpm2-tss"}, 2},
+		{"/usr/bin/dnf5 upgrade --refresh", "upgrade", nil, 0},
+		{"python3 /usr/bin/dnf remove htop", "remove", []string{"htop"}, 1},
+		{"dnf versionlock add foo", "other", nil, 0},
+	}
+	for _, c := range cases {
+		ch := parseChange(c.desc)
+		if ch == nil || ch.Action != c.action || ch.Count != c.count || strings.Join(ch.Packages, " ") != strings.Join(c.pkgs, " ") {
+			t.Errorf("%q: %+v", c.desc, ch)
+		}
+	}
+	if ch := parseChange("basalt apply p-1a2b3c"); ch == nil || ch.Action != "apply" || ch.Proposal != "p-1a2b3c" {
+		t.Errorf("apply: %+v", ch)
+	}
+	if ch := parseChange("before basalt-vm-fix"); ch != nil {
+		t.Errorf("free text: %+v", ch)
+	}
+}
+
+func TestSnapshotPairsAndAccepted(t *testing.T) {
+	f := standard(t)
+	// The standard fixture: 1 single, 2 pre, 3 post without pre_num. Add a
+	// pair that names its pre snapshot.
+	f.write(".snapshots/4/info.xml", []byte(`<?xml version="1.0"?>
+<snapshot><type>pre</type><num>4</num><date>2026-10-05 09:00:00</date><description>dnf -y install a b c d e</description></snapshot>`))
+	f.write(".snapshots/5/info.xml", []byte(`<?xml version="1.0"?>
+<snapshot><type>post</type><num>5</num><pre_num>4</pre_num><date>2026-10-05 09:01:00</date><description>dnf -y install a b c d e</description></snapshot>`))
+	f.write("etc/basalt/security/accepted-risks.json", []byte(`{"version":1,"risks":{
+		"encryption":{"by":"edimar","at":"2026-10-08T12:00:00Z"},
+		"selinux":{"by":"edimar","at":"2026-10-08T12:00:00Z"},
+		"tpm":{"by":"bad user","at":"2026-10-08T12:00:00Z"}}}`))
+	s := f.collect(false)
+	sn := s.Snapshots
+	if sn.Count != 5 || len(sn.Recent) != 4 {
+		t.Fatalf("count %d recent %+v", sn.Count, sn.Recent)
+	}
+	top := sn.Recent[0]
+	if top.Number != 4 || top.Post != 5 || top.Change == nil || top.Change.Action != "install" || top.Change.Count != 5 {
+		t.Errorf("paired entry %+v change %+v", top, top.Change)
+	}
+	if len(s.Accepted) != 1 || s.Accepted["encryption"].By != "edimar" || s.Accepted["encryption"].At != "2026-10-08T12:00:00Z" {
+		t.Errorf("accepted %+v", s.Accepted)
+	}
+}

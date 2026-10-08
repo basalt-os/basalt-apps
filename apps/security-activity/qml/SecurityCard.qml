@@ -4,7 +4,8 @@ import QtQuick.Layouts
 import Basalt.Ui
 
 // One security item on the overview: icon, title, status, one sentence,
-// and "What does this mean?".
+// its main action (Run audit, Check now, Ask the assistant) and "What does
+// this mean?". The action button takes the keyboard after the card (Tab).
 Card {
     id: c
     property var item: ({})
@@ -12,7 +13,7 @@ Card {
     clickable: true
     //: Accessible name of a security card: item title, then its status.
     accessibleName: qsTr("%1: %2").arg(item.title || "").arg(badge.label)
-    accessibleDescription: item.summary || ""
+    accessibleDescription: (item.summary || "") + (item.level === "accepted" ? " " + qsTr("You accepted this risk on %1 (%2).").arg(Fmt.date(item.acceptedAt)).arg(item.acceptedBy) : "")
     onClicked: explain()
 
     ColumnLayout {
@@ -53,6 +54,20 @@ Card {
             muted: true
             Layout.fillWidth: true
             Accessible.ignored: true
+        }
+        Txt {
+            visible: c.item.level === "accepted"
+            //: On a security card whose warning the owner accepted. %1 is a date, %2 an account name.
+            text: visible ? qsTr("You accepted this risk on %1 (%2).").arg(Fmt.date(c.item.acceptedAt)).arg(c.item.acceptedBy) : ""
+            role: "small"
+            color: Theme.accepted
+            Layout.fillWidth: true
+        }
+        // The card's main action, right here (the explanation lists all).
+        ProposalButton {
+            visible: c.item.actions !== undefined && c.item.actions.length > 0 && c.item.level !== "accepted"
+            action: visible ? c.item.actions[0] : ({})
+            compact: true
         }
         Btn {
             //: Opens the explanation of a security item.

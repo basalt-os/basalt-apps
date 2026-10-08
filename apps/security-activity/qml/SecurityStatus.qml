@@ -25,6 +25,14 @@ QtObject {
                 n++;
         return n;
     }
+    // Warnings the owner accepted: shown in their own state, not counted.
+    readonly property int acceptedCount: {
+        let n = 0;
+        for (let i = 0; i < items.length; i++)
+            if (items[i].level === "accepted")
+                n++;
+        return n;
+    }
     readonly property bool anyProblem: {
         for (let i = 0; i < items.length; i++)
             if (items[i].level === "problem")

@@ -87,9 +87,12 @@ FocusScope {
                 title: SecurityStatus.attentionCount === 0
                        ? qsTr("Your computer is well protected.")
                        : qsTr("%n item(s) need your attention.", "", SecurityStatus.attentionCount)
-                text: SecurityStatus.attentionCount === 0
-                      ? qsTr("Everything below is in a good state. Select an item to learn what it does.")
-                      : qsTr("Items that need attention come first. Select one to see what it means and what to do.")
+                text: (SecurityStatus.attentionCount === 0
+                       ? qsTr("Everything below is in a good state. Select an item to learn what it does.")
+                       : qsTr("Items that need attention come first. Select one to see what it means and what to do."))
+                      + (SecurityStatus.acceptedCount > 0
+                         //: Added to the overview banner: warnings the owner accepted are not counted.
+                         ? " " + qsTr("%n risk(s) you accepted are not counted.", "", SecurityStatus.acceptedCount) : "")
             }
             Banner {
                 Layout.fillWidth: true

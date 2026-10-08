@@ -108,6 +108,7 @@ for f in basalt-security-status.service basalt-security-status-updates.service b
     install -Dpm 0644 apps/security-activity/data/systemd/$f %{buildroot}%{_unitdir}/$f
 done
 install -Dpm 0644 apps/security-activity/data/systemd/80-basalt-security-status.preset %{buildroot}%{_presetdir}/80-basalt-security-status.preset
+install -Dpm 0644 apps/security-activity/data/systemd/50-basalt-security-status.conf %{buildroot}%{_unitdir}/basalt-updates-check.service.d/50-basalt-security-status.conf
 install -d -m 0755 %{buildroot}%{_sharedstatedir}/basalt-security-status
 for m in basalt_app_base basalt_security_activity; do
     bzip2 -9 -c build/selinux/$m.pp >$m.pp.bz2
@@ -175,6 +176,8 @@ fi
 %{_unitdir}/basalt-security-status.service
 %{_unitdir}/basalt-security-status-updates.service
 %{_unitdir}/basalt-security-status-updates.timer
+%dir %{_unitdir}/basalt-updates-check.service.d
+%{_unitdir}/basalt-updates-check.service.d/50-basalt-security-status.conf
 %{_presetdir}/80-basalt-security-status.preset
 %dir %{_sharedstatedir}/basalt-security-status
 %{_datadir}/applications/org.basalt_os.SecurityActivity.desktop
@@ -186,6 +189,18 @@ fi
 %{_datadir}/selinux/devel/include/distributed/basalt_security_activity.if
 
 %changelog
+* Thu Oct 08 2026 Basalt OS developers - 0.2.0-1
+- Security and Activity acts through the assistant and the approval gate:
+  Run audit (installs the AI audit suite when missing), Check now for
+  updates, Ask the assistant opening the command bar with the question
+  (no confirmation, no "Then type"), on each card and in its explanation.
+- I accept this risk and Review again: an accepted warning has its own
+  state and color, with the date and who, and is not counted.
+- Snapshots in plain words, a change's pre and post snapshots as one entry.
+- The updates list refreshes right after a check for updates.
+- SELinux: the tty check on the journal stream is no longer logged as a
+  denial (dontaudit).
+
 * Mon Oct 05 2026 Basalt OS developers - 0.1.0-1
 - Security and Activity, the first Basalt desktop app: the security
   overview in plain language and the activity record timeline with

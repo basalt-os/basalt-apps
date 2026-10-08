@@ -1,7 +1,7 @@
 [Unit]
 Description=List the package updates waiting (for the Security and Activity app)
 Documentation=https://github.com/basalt-os/basalt-apps/blob/main/docs/security-activity.md
-After=dnf-makecache.service
+After=dnf-makecache.service basalt-updates-check.service
 ConditionPathExists=/usr/bin/dnf5
 
 [Service]

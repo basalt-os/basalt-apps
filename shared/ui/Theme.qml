@@ -47,6 +47,8 @@ QtObject {
     readonly property color success: col("color.success", "#2e7d4f", "#5fae7b")
     readonly property color warning: col("color.warning", "#a86b00", "#d9a23a")
     readonly property color danger: col("color.danger", "#b3261e", "#e0605a")
+    // A warning the owner accepted: calm, apart from the warning color.
+    readonly property color accepted: col("color.accepted", "#4f6b86", "#8fa9c4")
     readonly property color scrim: col("color.scrim", "#662b2f36", "#b30a0c0f")
     readonly property color hover: Qt.rgba(text.r, text.g, text.b, 0.07)
     readonly property color pressed: Qt.rgba(text.r, text.g, text.b, 0.13)
@@ -89,13 +91,14 @@ QtObject {
         }
     }
 
-    // Status colors by level (good, info, attention, problem, unknown).
+    // Status colors by level (good, info, attention, problem, accepted, unknown).
     function levelColor(level) {
         switch (level) {
         case "good": return success;
         case "attention": return warning;
         case "problem": return danger;
         case "info": return accent;
+        case "accepted": return accepted;
         default: return textMuted;
         }
     }
@@ -103,8 +106,9 @@ QtObject {
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
 
     // The shell link: an agent-role client of the shell daemon. It only
-    // reads the theme here; actions an app asks for go through the
-    // shell's confirmation sheet (see ShellActions).
+    // reads the theme here; what an app asks for goes through the shell
+    // (its command bar, its confirmation sheet, the approval gate; see
+    // ShellActions).
     property LineSocket shell: LineSocket {
         path: AppInfo.shellSocket
         useIds: true

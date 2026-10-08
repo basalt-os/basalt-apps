@@ -11,28 +11,59 @@ import Basalt.Ui
 // verdict and the actions the shell can carry out after confirmation.
 //
 // Item: { id, icon, title, level, summary, what, why, todo, facts: [{label,
-// value, mono}], technical: [{label, value}], actions: [{label, icon,
-// calls, request, hint}] }
+// value, mono}], technical: [{label, value}], actions: [{kind, label, icon,
+// primary, text, system} or {kind: "propose", label, icon, calls, request,
+// hint}], and once accepted: acceptedLevel, acceptedBy, acceptedAt }
 QtObject {
     id: it
 
-    // The "Ask the system" command bar of the shell: the assistant
-    // answers there. Only proposed when the shell offers the action.
-    // `words` is what to type there (the command bar's own keywords, kept
-    // as they are in every language).
-    function askAction(words) {
-        if (!ShellActions.has("shell.open"))
-            return [];
-        return [{
-            //: Button: opens the shell's command bar, where the system assistant answers.
-            label: qsTr("Ask the assistant"),
-            icon: "spark",
-            calls: [{ action: "shell.open", args: { surface: "commandbar" } }],
-            //: Shown on the shell's confirmation sheet: why the app asks to open the command bar.
-            request: qsTr("Security and Activity asks to open the command bar so you can ask the assistant."),
-            //: Under the "Ask the assistant" button. %1 is a command bar keyword (selinux, snapshots, status), not translated.
-            hint: qsTr("Then type: %1").arg(words)
-        }];
+    // Actions (see ProposalButton). An "ask" opens the shell's command bar
+    // with a question and runs it: `system` is the exact request for the
+    // system assistant (its read commands, or storing one of its proposals,
+    // which the person then applies through the approval gate); without
+    // it the assistant understands `text` itself. No confirmation is needed
+    // to open the bar: it changes nothing.
+    function ask(label, icon, text, system, primary) {
+        return { kind: "ask", label: label, icon: icon, text: text, system: system || [], primary: primary === true };
+    }
+
+    //: Button: opens the shell's command bar, where the system assistant answers.
+    function askAction(text, system) {
+        return [ask(qsTr("Ask the assistant"), "spark", text, system, false)];
+    }
+
+    // The items whose warning an administrator may accept (the assistant
+    // accepts no others: never SELinux, updates or snapshots).
+    readonly property var acceptable: ["encryption", "secure_boot", "tpm", "audit", "ledger"]
+
+    // "I accept this risk" and "Review again": the item's state and actions
+    // once the status document says who accepted it and when. An accepted
+    // warning gets its own level, "accepted" (not counted as needing
+    // attention); a problem is never hidden by an acceptance.
+    function withAcceptance(item, accepted) {
+        if (acceptable.indexOf(item.id) < 0)
+            return item;
+        const a = accepted ? accepted[item.id] : undefined;
+        const warn = item.level === "attention" || item.level === "info";
+        if (a && warn) {
+            item.acceptedLevel = item.level;
+            item.level = "accepted";
+            item.acceptedBy = a.by;
+            item.acceptedAt = a.at;
+            //: Fact on an accepted security item. %1 is a date and time, %2 an account name.
+            item.facts = [{ label: qsTr("Risk accepted"), value: qsTr("%1, by %2").arg(Fmt.dateTime(a.at)).arg(a.by) }].concat(item.facts);
+            //: What to do on an accepted security item.
+            item.todo = qsTr("You accepted this risk, so it is not counted as needing attention. The explanation above still applies. Choose Review again to count it again.");
+            item.actions = [ask(qsTr("Review again"), "refresh",
+                                //: The question the command bar runs for "Review again". %1 is the item's title.
+                                qsTr("Count \"%1\" as a warning again").arg(item.title), ["security", "review", item.id], false)];
+            return item;
+        }
+        if (warn && item.level !== "good")
+            item.actions = item.actions.concat([ask(qsTr("I accept this risk"), "accepted",
+                                //: The question the command bar runs for "I accept this risk". %1 is the item's title.
+                                qsTr("Accept the risk of \"%1\"").arg(item.title), ["security", "accept", item.id], false)]);
+        return item;
     }
 
     function modeLabel(m) {
@@ -81,7 +112,7 @@ QtObject {
                 ? qsTr("Nothing to do.")
                 : qsTr("Ask an administrator to set SELinux back to enforcing (SELINUX=enforcing in /etc/selinux/config) and to restart the computer. The assistant can explain the steps."),
             facts: facts, technical: [],
-            actions: x.level === "good" ? [] : askAction("selinux")
+            actions: x.level === "good" ? [] : askAction(qsTr("Why is SELinux not protecting the system, and how do I turn it back on?"), ["status"])
         };
     }
 
@@ -149,7 +180,7 @@ QtObject {
             what: qsTr("Secure Boot is a check the computer's firmware makes before the system starts: it runs only boot software signed with a trusted key."),
             why: qsTr("It stops malware that hides in the start of the computer, where no app can see it. The disk encryption depends on it too: the security chip unlocks the disk only when Secure Boot is in the expected state."),
             todo: todo, facts: facts, technical: tech,
-            actions: []
+            actions: x.level === "good" ? [] : askAction(qsTr("How do I turn Secure Boot on for this computer?"), [])
         };
     }
 
@@ -200,7 +231,8 @@ QtObject {
             summary: summary,
             what: qsTr("The TPM is a small security chip in the computer. It keeps a secret and gives it back only when the computer starts in the expected, unmodified way."),
             why: qsTr("Basalt OS keeps the disk key in it, tied to the Secure Boot state. If someone changes how the computer starts, the chip refuses and the disk stays locked until the recovery key is typed. The activity record's exports are signed with a key the chip holds, too."),
-            todo: todo, facts: facts, technical: [], actions: []
+            todo: todo, facts: facts, technical: [],
+            actions: x.level === "good" ? [] : askAction(qsTr("Why is the security chip not unlocking my disk?"), ["status"])
         };
     }
 
@@ -250,16 +282,16 @@ QtObject {
         let summary, todo;
         if (x.state === "available") {
             summary = qsTr("%n update(s) waiting to be installed.", "", x.count);
-            todo = qsTr("Install them soon. Basalt OS takes a snapshot first, so an update can always be undone. Ask the assistant, or an administrator can run sudo dnf upgrade.");
+            todo = qsTr("Install them soon. Basalt OS takes a snapshot first, so an update can always be undone. Install them from Settings, Updates.");
         } else if (x.state === "current" && x.level === "good") {
             summary = qsTr("Up to date.");
             todo = qsTr("Nothing to do. Updates are checked every few hours.");
         } else if (x.state === "current") {
             summary = qsTr("No updates found, but the last check was %n day(s) ago.", "", Math.max(0, Fmt.daysSince(x.checked)));
-            todo = qsTr("Connect to the internet for a while so the package information can refresh.");
+            todo = qsTr("Check now, with the computer online, so the package information can refresh.");
         } else {
             summary = x.error ? qsTr("The last check for updates failed.") : qsTr("Not checked yet.");
-            todo = qsTr("Updates are checked a few minutes after start and then every few hours. Check that the computer is online.");
+            todo = qsTr("Updates are checked a few minutes after start and then every few hours. Check now to look at once.");
         }
         const facts = [];
         if (x.state === "available")
@@ -279,13 +311,14 @@ QtObject {
         }
         if (x.error)
             tech.push({ label: qsTr("Error"), value: x.error, mono: true });
-        let actions = [];
+        //: Button: check for updates now (refreshes the package lists; installs nothing).
+        let actions = [ask(qsTr("Check now"), "refresh", qsTr("Check for updates now"), ["updates", "check"], x.state !== "available")];
         if (x.state === "available" && ShellActions.has("system.update"))
-            actions = [{ label: qsTr("Install updates"), icon: "download",
-                         calls: [{ action: "system.update", args: {} }],
-                         request: qsTr("Security and Activity asks to install the waiting updates."), hint: "" }];
+            actions.unshift({ kind: "propose", label: qsTr("Install updates"), icon: "download", primary: true,
+                              calls: [{ action: "system.update", args: {} }],
+                              request: qsTr("Security and Activity asks to install the waiting updates."), hint: "" });
         else if (x.state === "available")
-            actions = askAction("status");
+            actions.unshift(ask(qsTr("See the updates"), "download", qsTr("Which updates are waiting?"), ["updates"], true));
         return {
             id: "updates", icon: "download", level: x.level || "unknown",
             title: qsTr("Updates"),
@@ -317,11 +350,11 @@ QtObject {
                 ? qsTr("Last run on %1: %n check(s) passed, none failed.", "", x.pass).arg(when)
                 : qsTr("All checks passed, but the last run was %n day(s) ago.", "", x.age_days);
             todo = x.level === "good" ? qsTr("Nothing to do. Run it again after big changes.")
-                : qsTr("Run the audit again: an administrator can do it in a few minutes.");
+                : qsTr("Run the audit again: it takes a few minutes.");
             break;
         case "failed":
             summary = qsTr("Last run on %1: %n check(s) failed.", "", x.fail).arg(when);
-            todo = qsTr("A failed check means a protection did not hold. Read the report next to the results and report it as the suite's SECURITY.md describes.");
+            todo = qsTr("A failed check means a protection did not hold. Ask the assistant about it, and report it as the suite's SECURITY.md describes.");
             break;
         case "selftest":
             summary = qsTr("The last run only tested the audit suite itself: the Basalt services were missing.");
@@ -329,7 +362,7 @@ QtObject {
             break;
         default:
             summary = qsTr("Not run on this computer yet.");
-            todo = qsTr("An administrator can run it: get github.com/basalt-os/ai-audit-suite, then run ./run-audit.sh --local --out /var/lib/basalt-audit/<date>. This page shows the newest result.");
+            todo = qsTr("Run it: it takes a few minutes, runs as its own account with fake test data and changes none of your files. If it is not installed yet, it is installed first from the Basalt repositories. This page shows the newest result.");
         }
         const facts = [];
         if (x.state !== "none" && x.state) {
@@ -360,8 +393,60 @@ QtObject {
             summary: summary,
             what: qsTr("The AI audit suite is a public set of tests. Like an attacker would, it tries to get around the protections for AI agents: their confinement, their network limits, the activity record and the confirmation step."),
             why: qsTr("It shows with evidence, not promises, that the protections hold on this computer."),
-            todo: todo, facts: facts, technical: tech, actions: []
+            todo: todo, facts: facts, technical: tech,
+            //: Button: runs the AI audit suite (through the assistant; the person approves it).
+            actions: x.level === "good" ? [] : [ask(qsTr("Run audit"), "audit", qsTr("Run the security audit on this computer"), ["security", "audit"], true)]
+                     .concat(x.state === "failed" ? askAction(qsTr("Which security audit checks failed, and what does it mean?"), []) : [])
         };
+    }
+
+    // Names people know for some packages (a Basalt app, the desktop);
+    // other packages keep their name.
+    function packageName(n) {
+        switch (n) {
+        case "basalt-security-activity": return qsTr("Security and Activity");
+        case "basalt-shell": return qsTr("the Basalt desktop");
+        case "basalt-desktop": return qsTr("the Basalt desktop");
+        case "basalt-assistant": return qsTr("the system assistant");
+        case "basalt-audit-suite": return qsTr("the AI audit suite");
+        case "kernel":
+        case "kernel-core": return qsTr("the Linux kernel");
+        default: return n;
+        }
+    }
+
+    // A snapshot in one sentence: the package change or assistant change
+    // it was taken around (the helper reads the dnf command line), else
+    // its own description.
+    function snapshotChange(r) {
+        const c = r.change;
+        if (!c)
+            return r.description || qsTr("No description");
+        if (c.action === "apply")
+            //: Snapshot around a change the system assistant applied. %1 is its id (p-1a2b3c).
+            return qsTr("Before and after the assistant's change %1").arg(c.proposal);
+        const pk = c.packages || [];
+        const first = pk.length > 0 ? packageName(pk[0]) : "";
+        const more = Math.max(0, (c.count || 0) - 1);
+        if (first === "") {
+            switch (c.action) {
+            case "upgrade": return qsTr("Updated the system");
+            case "distro-sync": return qsTr("Brought the system in line with its repositories");
+            case "offline": return qsTr("Installed updates at start");
+            default: return qsTr("Changed software");
+            }
+        }
+        switch (c.action) {
+        //: A snapshot: %1 is a program or package name; %n how many more.
+        case "install": return more > 0 ? qsTr("Installed %1 and %n more", "", more).arg(first) : qsTr("Installed %1").arg(first);
+        case "remove": return more > 0 ? qsTr("Removed %1 and %n more", "", more).arg(first) : qsTr("Removed %1").arg(first);
+        case "upgrade": return more > 0 ? qsTr("Updated %1 and %n more", "", more).arg(first) : qsTr("Updated %1").arg(first);
+        case "downgrade": return more > 0 ? qsTr("Went back to an older %1 and %n more", "", more).arg(first) : qsTr("Went back to an older %1").arg(first);
+        case "reinstall": return more > 0 ? qsTr("Reinstalled %1 and %n more", "", more).arg(first) : qsTr("Reinstalled %1").arg(first);
+        //: dnf mark: the package is kept as chosen by the person (or not). No files change.
+        case "mark": return more > 0 ? qsTr("Marked %1 and %n more as installed by you", "", more).arg(first) : qsTr("Marked %1 as installed by you").arg(first);
+        default: return more > 0 ? qsTr("Changed %1 and %n more", "", more).arg(first) : qsTr("Changed %1").arg(first);
+        }
     }
 
     function snapshots(s) {
@@ -384,9 +469,11 @@ QtObject {
         if (x.count !== undefined && x.state === "available")
             facts.push({ label: qsTr("Kept"), value: Fmt.num(x.count) });
         const recent = x.recent || [];
-        for (let i = 0; i < recent.length; i++)
-            facts.push({ label: qsTr("Snapshot %1").arg(recent[i].number),
-                         value: recent[i].description ? qsTr("%1: %2").arg(Fmt.dateTime(recent[i].date)).arg(recent[i].description) : Fmt.dateTime(recent[i].date) });
+        for (let i = 0; i < recent.length; i++) {
+            const r = recent[i];
+            facts.push({ label: r.post ? qsTr("Snapshots %1 and %2").arg(r.number).arg(r.post) : qsTr("Snapshot %1").arg(r.number),
+                         value: qsTr("%1: %2").arg(Fmt.dateTime(r.date)).arg(snapshotChange(r)) });
+        }
         return {
             id: "snapshots", icon: "history", level: x.level || "unknown",
             title: qsTr("Snapshots"),
@@ -397,7 +484,7 @@ QtObject {
                 ? qsTr("Nothing to do. To go back, ask the assistant, or choose \"Basalt OS snapshots\" in the start menu when the computer starts.")
                 : qsTr("Ask an administrator to set up snapshots (the basalt-snapshots package)."),
             facts: facts, technical: [],
-            actions: askAction("snapshots")
+            actions: askAction(qsTr("What changed in my recent snapshots, and how do I go back to one?"), ["snapshots"])
         };
     }
 
@@ -420,7 +507,7 @@ QtObject {
                 summary: qsTr("The activity record service did not answer."),
                 what: ledgerWhat(), why: ledgerWhy(),
                 todo: qsTr("Ask an administrator to check the basalt-ledger service."),
-                facts: [], technical: [], actions: []
+                facts: [], technical: [], actions: askAction(qsTr("Is the activity record service running?"), ["status"])
             };
         }
         let level = st.key_kind === "tpm" ? "good" : "attention";
@@ -447,7 +534,8 @@ QtObject {
             todo: level === "good" ? qsTr("Nothing to do. Open Activity to see what happened, check integrity or export a signed copy.")
                 : (level === "problem" ? qsTr("Export a signed copy now and contact an administrator: the record shows where it was changed.")
                    : qsTr("Nothing urgent. On a computer with a security chip, exports are signed by the chip.")),
-            facts: facts, technical: tech, actions: []
+            facts: facts, technical: tech,
+            actions: level === "problem" ? askAction(qsTr("The activity record failed its integrity check. What should I do?"), []) : []
         };
     }
 
@@ -458,15 +546,15 @@ QtObject {
         return qsTr("You can see what an agent did, prove it with a signed export, and notice if someone tried to hide something.");
     }
 
-    // All items, problems first, then attention, unknown, info, good.
+    // All items, problems first, then attention, unknown, info, accepted, good.
     function build(s, ledgerStatus, verify) {
         if (!s)
             return [];
         const list = [selinux(s), secureBoot(s), tpm(s), encryption(s), updates(s), audit(s), snapshots(s), ledger(ledgerStatus, verify)];
-        return list;
+        return list.map(i => withAcceptance(i, s.accepted));
     }
 
     function rank(level) {
-        return { "problem": 0, "attention": 1, "unknown": 2, "info": 3, "good": 4 }[level] ?? 2;
+        return { "problem": 0, "attention": 1, "unknown": 2, "info": 3, "accepted": 4, "good": 5 }[level] ?? 2;
     }
 }

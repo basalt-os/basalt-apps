@@ -1,4 +1,4 @@
-policy_module(basalt_security_activity, 0.1.0)
+policy_module(basalt_security_activity, 0.1.1)
 
 ########################################
 #

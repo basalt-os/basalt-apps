@@ -361,14 +361,36 @@
         <translation>Perguntar ao assistente</translation>
     </message>
     <message>
-        <source>Security and Activity asks to open the command bar so you can ask the assistant.</source>
-        <extracomment>Shown on the shell&apos;s confirmation sheet: why the app asks to open the command bar.</extracomment>
-        <translation>Segurança e Atividade pede para abrir a barra de comandos, para você perguntar ao assistente.</translation>
+        <source>Risk accepted</source>
+        <extracomment>Fact on an accepted security item. %1 is a date and time, %2 an account name.</extracomment>
+        <translation>Risco aceito</translation>
     </message>
     <message>
-        <source>Then type: %1</source>
-        <extracomment>Under the &quot;Ask the assistant&quot; button. %1 is a command bar keyword (selinux, snapshots, status), not translated.</extracomment>
-        <translation>Depois digite: %1</translation>
+        <source>%1, by %2</source>
+        <translation>%1, por %2</translation>
+    </message>
+    <message>
+        <source>You accepted this risk, so it is not counted as needing attention. The explanation above still applies. Choose Review again to count it again.</source>
+        <extracomment>What to do on an accepted security item.</extracomment>
+        <translation>Você aceitou este risco, então ele não conta como algo que precisa de atenção. A explicação acima continua valendo. Escolha Rever para contá-lo de novo.</translation>
+    </message>
+    <message>
+        <source>Review again</source>
+        <translation>Rever</translation>
+    </message>
+    <message>
+        <source>Count &quot;%1&quot; as a warning again</source>
+        <extracomment>The question the command bar runs for &quot;Review again&quot;. %1 is the item&apos;s title.</extracomment>
+        <translation>Voltar a contar &quot;%1&quot; como aviso</translation>
+    </message>
+    <message>
+        <source>I accept this risk</source>
+        <translation>Aceito este risco</translation>
+    </message>
+    <message>
+        <source>Accept the risk of &quot;%1&quot;</source>
+        <extracomment>The question the command bar runs for &quot;I accept this risk&quot;. %1 is the item&apos;s title.</extracomment>
+        <translation>Aceitar o risco de &quot;%1&quot;</translation>
     </message>
     <message>
         <source>Enforcing (rules applied)</source>
@@ -441,6 +463,10 @@
     <message>
         <source>Ask an administrator to set SELinux back to enforcing (SELINUX=enforcing in /etc/selinux/config) and to restart the computer. The assistant can explain the steps.</source>
         <translation>Peça a um administrador para voltar o SELinux ao modo de aplicação (SELINUX=enforcing em /etc/selinux/config) e reiniciar o computador. O assistente pode explicar os passos.</translation>
+    </message>
+    <message>
+        <source>Why is SELinux not protecting the system, and how do I turn it back on?</source>
+        <translation>Por que o SELinux não está protegendo o sistema, e como eu o ligo de novo?</translation>
     </message>
     <message>
         <source>Microsoft&apos;s certificate authority (the usual setting on PCs; Basalt OS starts through Fedora&apos;s signed loader)</source>
@@ -572,6 +598,10 @@
         <translation>Ele barra malware que se esconde na inicialização do computador, onde nenhum app consegue ver. A criptografia do disco também depende dele: o chip de segurança só desbloqueia o disco quando o Secure Boot está no estado esperado.</translation>
     </message>
     <message>
+        <source>How do I turn Secure Boot on for this computer?</source>
+        <translation>Como eu ligo o Secure Boot neste computador?</translation>
+    </message>
+    <message>
         <source>The security chip, when the computer starts unchanged</source>
         <translation>O chip de segurança, quando o computador inicia sem alterações</translation>
     </message>
@@ -655,6 +685,10 @@
     <message>
         <source>Basalt OS keeps the disk key in it, tied to the Secure Boot state. If someone changes how the computer starts, the chip refuses and the disk stays locked until the recovery key is typed. The activity record&apos;s exports are signed with a key the chip holds, too.</source>
         <translation>O Basalt OS guarda nele a chave do disco, ligada ao estado do Secure Boot. Se alguém mudar o jeito como o computador inicia, o chip recusa e o disco fica bloqueado até alguém digitar a chave de recuperação. As exportações do registro de atividade também são assinadas com uma chave guardada no chip.</translation>
+    </message>
+    <message>
+        <source>Why is the security chip not unlocking my disk?</source>
+        <translation>Por que o chip de segurança não destrava o meu disco?</translation>
     </message>
     <message>
         <source>The whole system and your files are encrypted.</source>
@@ -741,8 +775,28 @@
         </translation>
     </message>
     <message>
-        <source>Install them soon. Basalt OS takes a snapshot first, so an update can always be undone. Ask the assistant, or an administrator can run sudo dnf upgrade.</source>
-        <translation>Instale logo. O Basalt OS tira um snapshot antes, então uma atualização sempre pode ser desfeita. Pergunte ao assistente, ou um administrador pode executar sudo dnf upgrade.</translation>
+        <source>Install them soon. Basalt OS takes a snapshot first, so an update can always be undone. Install them from Settings, Updates.</source>
+        <translation>Instale logo. O Basalt OS tira um snapshot antes, então uma atualização sempre pode ser desfeita. Instale em Configurações, Atualizações.</translation>
+    </message>
+    <message>
+        <source>Check now, with the computer online, so the package information can refresh.</source>
+        <translation>Verifique agora, com o computador conectado, para que as informações dos pacotes sejam atualizadas.</translation>
+    </message>
+    <message>
+        <source>Updates are checked a few minutes after start and then every few hours. Check now to look at once.</source>
+        <translation>As atualizações são verificadas alguns minutos depois de ligar e depois a cada poucas horas. Verifique agora para ver na hora.</translation>
+    </message>
+    <message>
+        <source>Run the audit again: it takes a few minutes.</source>
+        <translation>Rode a auditoria de novo: leva poucos minutos.</translation>
+    </message>
+    <message>
+        <source>A failed check means a protection did not hold. Ask the assistant about it, and report it as the suite&apos;s SECURITY.md describes.</source>
+        <translation>Uma verificação que falhou significa que uma proteção não funcionou. Pergunte ao assistente sobre isso e relate como o SECURITY.md da suíte descreve.</translation>
+    </message>
+    <message>
+        <source>Run it: it takes a few minutes, runs as its own account with fake test data and changes none of your files. If it is not installed yet, it is installed first from the Basalt repositories. This page shows the newest result.</source>
+        <translation>Rode a auditoria: leva poucos minutos, roda com uma conta própria e dados de teste falsos e não muda nenhum arquivo seu. Se ainda não estiver instalada, ela é instalada antes, a partir dos repositórios do Basalt. Esta página mostra o resultado mais recente.</translation>
     </message>
     <message>
         <source>Up to date.</source>
@@ -760,20 +814,12 @@
         </translation>
     </message>
     <message>
-        <source>Connect to the internet for a while so the package information can refresh.</source>
-        <translation>Conecte-se à internet por um tempo para as informações de pacotes serem atualizadas.</translation>
-    </message>
-    <message>
         <source>The last check for updates failed.</source>
         <translation>A última verificação de atualizações falhou.</translation>
     </message>
     <message>
         <source>Not checked yet.</source>
         <translation>Ainda não verificado.</translation>
-    </message>
-    <message>
-        <source>Updates are checked a few minutes after start and then every few hours. Check that the computer is online.</source>
-        <translation>As atualizações são verificadas alguns minutos depois de iniciar e depois a cada poucas horas. Confira se o computador está conectado.</translation>
     </message>
     <message>
         <source>Waiting</source>
@@ -804,12 +850,29 @@
         <translation>Erro</translation>
     </message>
     <message>
+        <source>Check now</source>
+        <extracomment>Button: check for updates now (refreshes the package lists; installs nothing).</extracomment>
+        <translation>Verificar agora</translation>
+    </message>
+    <message>
+        <source>Check for updates now</source>
+        <translation>Procurar atualizações agora</translation>
+    </message>
+    <message>
         <source>Install updates</source>
         <translation>Instalar atualizações</translation>
     </message>
     <message>
         <source>Security and Activity asks to install the waiting updates.</source>
         <translation>Segurança e Atividade pede para instalar as atualizações pendentes.</translation>
+    </message>
+    <message>
+        <source>See the updates</source>
+        <translation>Ver as atualizações</translation>
+    </message>
+    <message>
+        <source>Which updates are waiting?</source>
+        <translation>Quais atualizações estão esperando?</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -861,20 +924,12 @@
         <source>Nothing to do. Run it again after big changes.</source>
         <translation>Nada a fazer. Execute de novo depois de grandes mudanças.</translation>
     </message>
-    <message>
-        <source>Run the audit again: an administrator can do it in a few minutes.</source>
-        <translation>Execute a auditoria de novo: um administrador faz isso em poucos minutos.</translation>
-    </message>
     <message numerus="yes">
         <source>Last run on %1: %n check(s) failed.</source>
         <translation>
             <numerusform>Última execução em %1: %n teste falhou.</numerusform>
             <numerusform>Última execução em %1: %n testes falharam.</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>A failed check means a protection did not hold. Read the report next to the results and report it as the suite&apos;s SECURITY.md describes.</source>
-        <translation>Um teste com falha quer dizer que uma proteção não segurou. Leia o relatório ao lado dos resultados e comunique como descrito no SECURITY.md da suíte.</translation>
     </message>
     <message>
         <source>The last run only tested the audit suite itself: the Basalt services were missing.</source>
@@ -887,10 +942,6 @@
     <message>
         <source>Not run on this computer yet.</source>
         <translation>Ainda não executada neste computador.</translation>
-    </message>
-    <message>
-        <source>An administrator can run it: get github.com/basalt-os/ai-audit-suite, then run ./run-audit.sh --local --out /var/lib/basalt-audit/&lt;date&gt;. This page shows the newest result.</source>
-        <translation>Um administrador pode executá-la: baixe github.com/basalt-os/ai-audit-suite e rode ./run-audit.sh --local --out /var/lib/basalt-audit/&lt;data&gt;. Esta página mostra o resultado mais recente.</translation>
     </message>
     <message>
         <source>Run on</source>
@@ -937,6 +988,143 @@
         <source>It shows with evidence, not promises, that the protections hold on this computer.</source>
         <translation>Ela mostra com evidências, não com promessas, que as proteções funcionam neste computador.</translation>
     </message>
+    <message>
+        <source>Run audit</source>
+        <extracomment>Button: runs the AI audit suite (through the assistant; the person approves it).</extracomment>
+        <translation>Rodar auditoria</translation>
+    </message>
+    <message>
+        <source>Run the security audit on this computer</source>
+        <translation>Rodar a auditoria de segurança neste computador</translation>
+    </message>
+    <message>
+        <source>Which security audit checks failed, and what does it mean?</source>
+        <translation>Quais verificações da auditoria de segurança falharam, e o que isso significa?</translation>
+    </message>
+    <message>
+        <source>Security and Activity</source>
+        <translation>Segurança e Atividade</translation>
+    </message>
+    <message>
+        <source>the Basalt desktop</source>
+        <translation>a área de trabalho do Basalt</translation>
+    </message>
+    <message>
+        <source>the system assistant</source>
+        <translation>o assistente do sistema</translation>
+    </message>
+    <message>
+        <source>the AI audit suite</source>
+        <translation>a suíte de auditoria de IA</translation>
+    </message>
+    <message>
+        <source>the Linux kernel</source>
+        <translation>o kernel Linux</translation>
+    </message>
+    <message>
+        <source>No description</source>
+        <translation>Sem descrição</translation>
+    </message>
+    <message>
+        <source>Before and after the assistant&apos;s change %1</source>
+        <extracomment>Snapshot around a change the system assistant applied. %1 is its id (p-1a2b3c).</extracomment>
+        <translation>Antes e depois da mudança %1 do assistente</translation>
+    </message>
+    <message>
+        <source>Updated the system</source>
+        <translation>Atualizou o sistema</translation>
+    </message>
+    <message>
+        <source>Brought the system in line with its repositories</source>
+        <translation>Alinhou o sistema com os repositórios</translation>
+    </message>
+    <message>
+        <source>Installed updates at start</source>
+        <translation>Instalou atualizações ao ligar</translation>
+    </message>
+    <message>
+        <source>Changed software</source>
+        <translation>Mudou programas</translation>
+    </message>
+    <message numerus="yes">
+        <source>Installed %1 and %n more</source>
+        <extracomment>A snapshot: %1 is a program or package name; %n how many more.</extracomment>
+        <translation>
+            <numerusform>Instalou %1 e mais %n</numerusform>
+            <numerusform>Instalou %1 e mais %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Installed %1</source>
+        <translation>Instalou %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %1 and %n more</source>
+        <translation>
+            <numerusform>Removeu %1 e mais %n</numerusform>
+            <numerusform>Removeu %1 e mais %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Removed %1</source>
+        <translation>Removeu %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Updated %1 and %n more</source>
+        <translation>
+            <numerusform>Atualizou %1 e mais %n</numerusform>
+            <numerusform>Atualizou %1 e mais %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Updated %1</source>
+        <translation>Atualizou %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Went back to an older %1 and %n more</source>
+        <translation>
+            <numerusform>Voltou a uma versão antiga de %1 e mais %n</numerusform>
+            <numerusform>Voltou a uma versão antiga de %1 e mais %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Went back to an older %1</source>
+        <translation>Voltou a uma versão antiga de %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Reinstalled %1 and %n more</source>
+        <translation>
+            <numerusform>Reinstalou %1 e mais %n</numerusform>
+            <numerusform>Reinstalou %1 e mais %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reinstalled %1</source>
+        <translation>Reinstalou %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Marked %1 and %n more as installed by you</source>
+        <extracomment>dnf mark: the package is kept as chosen by the person (or not). No files change.</extracomment>
+        <translation>
+            <numerusform>Marcou %1 e mais %n como instalados por você</numerusform>
+            <numerusform>Marcou %1 e mais %n como instalados por você</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Marked %1 as installed by you</source>
+        <translation>Marcou %1 como instalado por você</translation>
+    </message>
+    <message numerus="yes">
+        <source>Changed %1 and %n more</source>
+        <translation>
+            <numerusform>Mudou %1 e mais %n</numerusform>
+            <numerusform>Mudou %1 e mais %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Changed %1</source>
+        <translation>Mudou %1</translation>
+    </message>
     <message numerus="yes">
         <source>%n snapshot(s) kept; the newest is from %1.</source>
         <translation>
@@ -965,6 +1153,10 @@
         <translation>Snapshot %1</translation>
     </message>
     <message>
+        <source>Snapshots %1 and %2</source>
+        <translation>Snapshots %1 e %2</translation>
+    </message>
+    <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -989,6 +1181,10 @@
         <translation>Peça a um administrador para configurar os snapshots (o pacote basalt-snapshots).</translation>
     </message>
     <message>
+        <source>What changed in my recent snapshots, and how do I go back to one?</source>
+        <translation>O que mudou nos meus snapshots recentes, e como eu volto para um deles?</translation>
+    </message>
+    <message>
         <source>Held by the security chip (cannot be copied off this computer)</source>
         <translation>Guardada no chip de segurança (não pode ser copiada para fora deste computador)</translation>
     </message>
@@ -1011,6 +1207,10 @@
     <message>
         <source>Ask an administrator to check the basalt-ledger service.</source>
         <translation>Peça a um administrador para verificar o serviço basalt-ledger.</translation>
+    </message>
+    <message>
+        <source>Is the activity record service running?</source>
+        <translation>O serviço do registro de atividades está rodando?</translation>
     </message>
     <message>
         <source>Recording. Exports are signed with a key the security chip holds.</source>
@@ -1073,6 +1273,10 @@
         <translation>Nada urgente. Em um computador com chip de segurança, as exportações são assinadas pelo chip.</translation>
     </message>
     <message>
+        <source>The activity record failed its integrity check. What should I do?</source>
+        <translation>O registro de atividades falhou na verificação de integridade. O que eu faço?</translation>
+    </message>
+    <message>
         <source>Basalt OS writes what AI agents, the assistant, administrators and the system do into one record that can only grow: each entry is linked to the previous one, so a change or a deletion shows.</source>
         <translation>O Basalt OS anota o que agentes de IA, o assistente, administradores e o sistema fazem em um registro que só cresce: cada entrada é ligada à anterior, então qualquer alteração ou remoção aparece.</translation>
     </message>
@@ -1111,8 +1315,17 @@
     <name>ProposalButton</name>
     <message>
         <source>Waiting for your confirmation in the shell.</source>
-        <extracomment>After asking the shell: the shell now shows its confirmation sheet.</extracomment>
         <translation>Esperando a sua confirmação no shell.</translation>
+    </message>
+    <message>
+        <source>Opening the command bar.</source>
+        <extracomment>After asking the shell: the shell now shows its confirmation sheet.</extracomment>
+        <translation>Abrindo a barra de comandos.</translation>
+    </message>
+    <message>
+        <source>Asked in the command bar. The answer, and any change to approve, are there.</source>
+        <extracomment>The command bar opened with the question; its answer, and any change to approve, are there.</extracomment>
+        <translation>Perguntado na barra de comandos. A resposta, e qualquer mudança para aprovar, estão lá.</translation>
     </message>
     <message>
         <source>Done.</source>
@@ -1129,6 +1342,11 @@
     <message>
         <source>The shell could not carry it out.</source>
         <translation>O shell não conseguiu executar.</translation>
+    </message>
+    <message>
+        <source>The shell said no: %1</source>
+        <extracomment>%1 is the shell&apos;s reason, in English (for example &quot;the screen is locked&quot;).</extracomment>
+        <translation>O shell recusou: %1</translation>
     </message>
     <message>
         <source>The shell did not answer; is the Basalt shell running?</source>
@@ -1256,6 +1474,11 @@
         <translation>%1: %2</translation>
     </message>
     <message>
+        <source>You accepted this risk on %1 (%2).</source>
+        <extracomment>On a security card whose warning the owner accepted. %1 is a date, %2 an account name.</extracomment>
+        <translation>Você aceitou este risco em %1 (%2).</translation>
+    </message>
+    <message>
         <source>What does this mean?</source>
         <extracomment>Opens the explanation of a security item.</extracomment>
         <translation>O que isso significa?</translation>
@@ -1299,6 +1522,14 @@
     <message>
         <source>Items that need attention come first. Select one to see what it means and what to do.</source>
         <translation>Os itens que precisam de atenção vêm primeiro. Selecione um para ver o que significa e o que fazer.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n risk(s) you accepted are not counted.</source>
+        <extracomment>Added to the overview banner: warnings the owner accepted are not counted.</extracomment>
+        <translation>
+            <numerusform>%n risco que você aceitou não é contado.</numerusform>
+            <numerusform>%n riscos que você aceitou não são contados.</numerusform>
+        </translation>
     </message>
     <message>
         <source>The security status is not available.</source>

@@ -26,6 +26,14 @@
     </message>
 </context>
 <context>
+    <name>ShellActions</name>
+    <message>
+        <source>%1 asks to open the command bar so you can ask the assistant.</source>
+        <extracomment>Shown on the shell&apos;s confirmation sheet (older shells only). %1 is the app&apos;s name.</extracomment>
+        <translation>%1 pede para abrir a barra de comandos para você perguntar ao assistente.</translation>
+    </message>
+</context>
+<context>
     <name>StatusBadge</name>
     <message>
         <source>Good</source>
@@ -46,6 +54,11 @@
         <source>Problem</source>
         <extracomment>Status of a security item: something is wrong.</extracomment>
         <translation>Problema</translation>
+    </message>
+    <message>
+        <source>Risk accepted</source>
+        <extracomment>Status of a security item: a warning the owner knowingly accepted.</extracomment>
+        <translation>Risco aceito</translation>
     </message>
     <message>
         <source>Unknown</source>

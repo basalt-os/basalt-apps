@@ -112,6 +112,11 @@ interface(`basalt_app_wayland_client',`
 	allow $1 unconfined_t:fd use;
 	allow $1 unconfined_t:fifo_file { getattr read write };
 	allow $1 unconfined_t:unix_stream_socket { read write getattr };
+	# Standard output and error are the journal stream of the session. Qt
+	# asks whether they are a terminal with the ioctl TCGETS2 0x542a; the
+	# answer changes nothing since it is not one. So the denial is not
+	# logged: it showed up as an assistant report with no known fix.
+	dontaudit $1 unconfined_t:unix_stream_socket ioctl;
 
 	# The GPU (Mesa render nodes).
 	dev_rw_dri($1)

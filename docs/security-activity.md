@@ -24,15 +24,42 @@ support.
 | Snapshots | snapper's snapshot descriptions (`/.snapshots/N/info.xml`) | set up, with snapshots |
 | Activity record | basalt-ledger's `status` (and the last integrity check) | recording, exports signed by the TPM key, the chain intact |
 
-What to do: where the shell can help, a button proposes a typed action to
-the shell (today: opening the command bar to ask the assistant, with the
-words to type); the shell asks the person to confirm. Actions that change
-the system (installing updates, for example) appear once the shell offers
-a typed action for them; the app shows only actions the running shell
-lists.
+What to do: every card with a fix offers it as a button, on the card and
+in the explanation. The app never acts itself; it asks the shell:
 
-To keep a run of the audit suite for this page, run it with
-`--out /var/lib/basalt-audit/<date>` as an administrator.
+- Questions and system changes open the shell's command bar with the
+  question and run it (the IPC op `ask.open`; no confirmation, opening the
+  bar changes nothing). The command bar shows which app asked. A change
+  the system assistant prepares there waits for the person's Apply and the
+  approval gate, where an administrator approves it; the gate records the
+  decision in the activity record.
+  - Security audit, Run audit: `basalt security audit`, the audit.run
+    proposal. It installs basalt-audit-suite from the Basalt repositories
+    first when it is missing (signed packages only), then runs the suite
+    as its own unprivileged account with fake test data; the newest result
+    shows on the card.
+  - Updates, Check now: update.check (refreshes the package lists, installs
+    nothing), as Settings does; the waiting updates are listed again right
+    after it (a drop-in for basalt-updates-check.service).
+  - I accept this risk, Review again: `basalt security accept|review ITEM`
+    (risk.accept, risk.review), for disk encryption, Secure Boot, the
+    security chip, the audit and the activity record's key. SELinux,
+    updates and snapshots can never be accepted.
+  - Ask the assistant: an explanation through the assistant's read
+    commands (status, snapshots).
+- Typed shell actions (installing updates, where the shell offers
+  system.update) go through the shell's confirmation sheet.
+
+An accepted risk has its own state, Risk accepted, in its own color, with
+the date and the account that accepted it. It is not counted as needing
+attention (the badge and the banner leave it out), stays reversible with
+Review again, and shows as a problem again if it ever becomes one. The
+acceptance is system-wide (/etc/basalt/security/accepted-risks.json,
+written by the assistant's executor after the gate allowed it).
+
+Snapshots are listed in plain words ("Installed Security and Activity and
+6 more"), read from the dnf command line that snapper recorded, and the
+pre and post snapshots of one change are one entry.
 
 ## Activity
 

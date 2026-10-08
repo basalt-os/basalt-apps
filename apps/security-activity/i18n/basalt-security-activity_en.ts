@@ -111,6 +111,57 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>Installed %1 and %n more</source>
+        <extracomment>A snapshot: %1 is a program or package name; %n how many more.</extracomment>
+        <translation>
+            <numerusform>Installed %1 and %n more</numerusform>
+            <numerusform>Installed %1 and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %1 and %n more</source>
+        <translation>
+            <numerusform>Removed %1 and %n more</numerusform>
+            <numerusform>Removed %1 and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Updated %1 and %n more</source>
+        <translation>
+            <numerusform>Updated %1 and %n more</numerusform>
+            <numerusform>Updated %1 and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Went back to an older %1 and %n more</source>
+        <translation>
+            <numerusform>Went back to an older %1 and %n more</numerusform>
+            <numerusform>Went back to an older %1 and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Reinstalled %1 and %n more</source>
+        <translation>
+            <numerusform>Reinstalled %1 and %n more</numerusform>
+            <numerusform>Reinstalled %1 and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Marked %1 and %n more as installed by you</source>
+        <extracomment>dnf mark: the package is kept as chosen by the person (or not). No files change.</extracomment>
+        <translation>
+            <numerusform>Marked %1 and %n more as installed by you</numerusform>
+            <numerusform>Marked %1 and %n more as installed by you</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Changed %1 and %n more</source>
+        <translation>
+            <numerusform>Changed %1 and %n more</numerusform>
+            <numerusform>Changed %1 and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n snapshot(s) kept; the newest is from %1.</source>
         <translation>
             <numerusform>%n snapshot kept; the newest is from %1.</numerusform>
@@ -125,6 +176,14 @@
         <translation>
             <numerusform>%n item needs your attention.</numerusform>
             <numerusform>%n items need your attention.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n risk(s) you accepted are not counted.</source>
+        <extracomment>Added to the overview banner: warnings the owner accepted are not counted.</extracomment>
+        <translation>
+            <numerusform>%n risk you accepted is not counted.</numerusform>
+            <numerusform>%n risks you accepted are not counted.</numerusform>
         </translation>
     </message>
 </context>

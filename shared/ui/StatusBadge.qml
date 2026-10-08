@@ -3,7 +3,7 @@ import QtQuick
 import Basalt.Ui
 
 // A status pill: icon and word for a level (good, info, attention,
-// problem, unknown). Color is never the only signal: the word and the
+// problem, accepted, unknown). Color is never the only signal: the word and the
 // icon say the same.
 Rectangle {
     id: b
@@ -21,6 +21,8 @@ Rectangle {
         case "attention": return qsTr("Needs attention");
         //: Status of a security item: something is wrong.
         case "problem": return qsTr("Problem");
+        //: Status of a security item: a warning the owner knowingly accepted.
+        case "accepted": return qsTr("Risk accepted");
         //: Status of a security item: the app could not tell.
         default: return qsTr("Unknown");
         }
@@ -32,6 +34,7 @@ Rectangle {
         case "attention": return "warning";
         case "problem": return "problem";
         case "info": return "info";
+        case "accepted": return "accepted";
         default: return "unknown";
         }
     }

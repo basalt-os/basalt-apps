@@ -31,17 +31,19 @@ const (
 
 // Status is the whole document.
 type Status struct {
-	V          int         `json:"v"`
-	Generated  string      `json:"generated"`
-	Host       string      `json:"host,omitempty"`
-	SELinux    SELinux     `json:"selinux"`
-	SecureBoot SecureBoot  `json:"secure_boot"`
-	TPM        TPM         `json:"tpm"`
-	Encryption Encryption  `json:"encryption"`
-	Updates    Updates     `json:"updates"`
-	Audit      Audit       `json:"audit"`
-	Snapshots  Snapshots   `json:"snapshots"`
-	Errors     []ItemError `json:"errors,omitempty"`
+	V          int        `json:"v"`
+	Generated  string     `json:"generated"`
+	Host       string     `json:"host,omitempty"`
+	SELinux    SELinux    `json:"selinux"`
+	SecureBoot SecureBoot `json:"secure_boot"`
+	TPM        TPM        `json:"tpm"`
+	Encryption Encryption `json:"encryption"`
+	Updates    Updates    `json:"updates"`
+	Audit      Audit      `json:"audit"`
+	Snapshots  Snapshots  `json:"snapshots"`
+	// Accepted are the warnings an administrator accepted, by item id.
+	Accepted map[string]AcceptedRisk `json:"accepted,omitempty"`
+	Errors   []ItemError             `json:"errors,omitempty"`
 }
 
 // ItemError says why an item is unknown (English, for logs and bug reports).
@@ -120,6 +122,7 @@ func (c *Collector) Collect(ctx context.Context) Status {
 	run(func() { s.Updates = c.updates(fail) })
 	run(func() { s.Audit = c.audit(fail) })
 	run(func() { s.Snapshots = c.snapshots(fail) })
+	run(func() { s.Accepted = c.accepted(fail) })
 	done := make(chan struct{})
 	go func() { wg.Wait(); close(done) }()
 	select {
