@@ -126,14 +126,15 @@ func parseCheckUpgrade(path string) ([]Package, error) {
 	return out, sc.Err()
 }
 
-// newestMetadata is the time of the newest repomd.xml in dnf's cache.
+// newestMetadata is the time of the last successful metadata refresh: the
+// newest refresh time over the repositories in dnf's cache.
 func (c *Collector) newestMetadata() string {
 	var newest time.Time
 	for _, dir := range []string{"var/cache/libdnf5", "var/cache/dnf"} {
-		matches, _ := filepath.Glob(c.p(dir + "/*/repodata/repomd.xml"))
-		for _, m := range matches {
-			if st, err := os.Stat(m); err == nil && st.ModTime().After(newest) {
-				newest = st.ModTime()
+		repos, _ := filepath.Glob(c.p(dir + "/*/repodata"))
+		for _, repodata := range repos {
+			if t := repoRefreshed(repodata); t.After(newest) {
+				newest = t
 			}
 		}
 	}
@@ -141,4 +142,39 @@ func (c *Collector) newestMetadata() string {
 		return ""
 	}
 	return newest.UTC().Format(time.RFC3339)
+}
+
+// repoRefreshed is when one repository's metadata was last confirmed
+// current. repomd.xml only changes when the repository publishes new
+// metadata; when a refresh finds it unchanged, libdnf5 (like libdnf
+// before it) touches the cached primary file instead, and that file's
+// time is what dnf itself uses as the metadata age. The newest of the two
+// is the last successful refresh. Only file times are used: the
+// directory is listed, no file is opened.
+func repoRefreshed(repodata string) time.Time {
+	var newest time.Time
+	entries, err := os.ReadDir(repodata)
+	if err != nil {
+		return newest
+	}
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !(name == "repomd.xml" || isPrimary(name)) {
+			continue
+		}
+		if info, err := e.Info(); err == nil && info.ModTime().After(newest) {
+			newest = info.ModTime()
+		}
+	}
+	return newest
+}
+
+// isPrimary matches the cached primary metadata, with or without the
+// checksum prefix and in any compression: "<sum>-primary.xml.zst",
+// "primary.xml.gz", "<sum>-primary.xml.zck".
+func isPrimary(name string) bool {
+	if i := strings.LastIndex(name, "-"); i >= 0 {
+		name = name[i+1:]
+	}
+	return strings.HasPrefix(name, "primary.xml")
 }

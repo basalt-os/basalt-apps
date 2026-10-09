@@ -114,6 +114,13 @@ in dnf's own domain, with the metadata dnf-makecache already downloaded,
 and writes the output to `/var/lib/basalt-security-status/`. The status
 service never runs the package manager.
 
+The metadata time is the last successful refresh, from file times in
+dnf's cache (`/var/cache/libdnf5/<repo>/repodata/`): the newest of
+`repomd.xml` and the cached primary file. A refresh that finds a
+repository unchanged leaves `repomd.xml` as it was and only touches the
+primary file, the same time dnf uses for the metadata age. The
+directories are listed; no file in them is opened.
+
 ## Confinement
 
 | Domain | May | May not |

@@ -419,3 +419,57 @@ func TestSnapshotPairsAndAccepted(t *testing.T) {
 		t.Errorf("accepted %+v", s.Accepted)
 	}
 }
+
+// The metadata time is the last successful refresh, also when the refresh
+// found the repository unchanged: libdnf5 then leaves repomd.xml as it was
+// and only touches the cached primary file (seen on Fedora 44, dnf5 5.4).
+func TestMetadataLastRefresh(t *testing.T) {
+	f := standard(t)
+	refreshed := now.Add(-10 * time.Minute)
+	// Unchanged since the first download: old repomd.xml, primary touched.
+	f.write("var/cache/libdnf5/basalt-22c6/repodata/repomd.xml", nil)
+	f.mtime("var/cache/libdnf5/basalt-22c6/repodata/repomd.xml", now.Add(-6*time.Hour))
+	f.write("var/cache/libdnf5/basalt-22c6/repodata/56fa-primary.xml.zst", nil)
+	f.mtime("var/cache/libdnf5/basalt-22c6/repodata/56fa-primary.xml.zst", refreshed)
+	// Other metadata and the expiry marker are not refresh times.
+	f.write("var/cache/libdnf5/updates-3cc0/repodata/repomd.xml", nil)
+	f.mtime("var/cache/libdnf5/updates-3cc0/repodata/repomd.xml", now.Add(-5*time.Hour))
+	f.write("var/cache/libdnf5/updates-3cc0/repodata/9967-updateinfo.xml.zck", nil)
+	f.write("var/cache/libdnf5/updates-3cc0/repodata/e43a-comps-Everything.x86_64.xml.zst", nil)
+	f.write("var/cache/libdnf5/updates-3cc0/attrs/expired", nil)
+	f.write("var/cache/libdnf5/nonfree-2c98/attrs/expired", nil)
+	if got, want := f.collect(false).Updates.Metadata, refreshed.Format(time.RFC3339); got != want {
+		t.Errorf("metadata %q, want %q (primary of an unchanged repository)", got, want)
+	}
+	// New metadata published: a newer repomd.xml wins over older primaries.
+	published := now.Add(-time.Minute)
+	f.mtime("var/cache/libdnf5/updates-3cc0/repodata/repomd.xml", published)
+	if got, want := f.collect(false).Updates.Metadata, published.Format(time.RFC3339); got != want {
+		t.Errorf("metadata %q, want %q (new repomd.xml)", got, want)
+	}
+}
+
+func TestIsPrimary(t *testing.T) {
+	for name, want := range map[string]bool{
+		"56fa-primary.xml.zst":                 true,
+		"e32a-primary.xml.zck":                 true,
+		"primary.xml.gz":                       true,
+		"9967-updateinfo.xml.zck":              false,
+		"e43a-comps-Everything.x86_64.xml.zst": false,
+		"0aca-filelists.xml.gz":                false,
+		"repomd.xml":                           false,
+	} {
+		if got := isPrimary(name); got != want {
+			t.Errorf("isPrimary(%q) = %v", name, got)
+		}
+	}
+}
+
+func TestMetadataNoCache(t *testing.T) {
+	f := newFixture(t)
+	f.write("var/cache/libdnf5/nonfree-2c98/attrs/expired", nil)
+	c := Collector{Root: f.root, Now: func() time.Time { return now }}
+	if got := c.newestMetadata(); got != "" {
+		t.Errorf("metadata %q, want none", got)
+	}
+}

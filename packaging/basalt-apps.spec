@@ -189,6 +189,13 @@ fi
 %{_datadir}/selinux/devel/include/distributed/basalt_security_activity.if
 
 %changelog
+* Thu Oct 08 2026 Basalt OS developers - 0.2.2-1
+- Security and Activity: the Updates card shows the last successful
+  metadata refresh. It read the time of repomd.xml only, which libdnf5
+  leaves untouched when a refresh finds the repository unchanged (it
+  touches the cached primary file instead), so the time stayed at the
+  last change of the repository after dnf makecache --refresh.
+
 * Thu Oct 08 2026 Basalt OS developers - 0.2.1-1
 - Security and Activity: every action button works again (Ask the
   assistant, I accept this risk, Run audit, Check now, Review again).
