@@ -1,4 +1,4 @@
-policy_module(basalt_security_activity, 0.1.1)
+policy_module(basalt_security_activity, 0.1.2)
 
 ########################################
 #
@@ -108,6 +108,13 @@ manage_sock_files_pattern(basalt_secstatus_t, basalt_secstatus_var_run_t, basalt
 files_pid_filetrans(basalt_secstatus_t, basalt_secstatus_var_run_t, { dir sock_file })
 
 kernel_read_system_state(basalt_secstatus_t)
+# The Go runtime (1.25 and later) reads the service's cgroup CPU limit
+# (cpu.max) at start to size GOMAXPROCS. Read only, the interface the app
+# domains (basalt_app_base) and Basalt OS's other Go services use; without
+# it every start logs a denial and the runtime ignores a CPU quota set on
+# the unit.
+fs_search_cgroup_dirs(basalt_secstatus_t)
+fs_read_cgroup_files(basalt_secstatus_t)
 # Go's listen reads net.core.somaxconn for the socket's backlog.
 kernel_read_net_sysctls(basalt_secstatus_t)
 dev_read_sysfs(basalt_secstatus_t)
