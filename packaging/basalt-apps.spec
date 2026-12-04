@@ -22,6 +22,7 @@ BuildRequires:  qt6-qttools-devel
 BuildRequires:  qt6-linguist
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
+BuildRequires:  appstream
 BuildRequires:  systemd-rpm-macros
 BuildRequires:  selinux-policy-devel
 BuildRequires:  bzip2
@@ -122,6 +123,7 @@ export GOFLAGS="-mod=readonly" GOTOOLCHAIN=local GOPROXY=off
 (cd apps/security-activity/helper && go test ./...)
 desktop-file-validate %{buildroot}%{_datadir}/applications/org.basalt_os.SecurityActivity.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/org.basalt_os.SecurityActivity.metainfo.xml
+appstreamcli validate --no-net %{buildroot}%{_metainfodir}/org.basalt_os.SecurityActivity.metainfo.xml
 
 %post -n basalt-security-activity
 %systemd_post basalt-security-status.service basalt-security-status-updates.timer

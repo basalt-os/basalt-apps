@@ -16,12 +16,43 @@
       the system did, with filters, search, an integrity check and signed
       exports.
     </p>
+    <p xml:lang="pt-BR">
+      O estado de segurança de um computador com Basalt OS em linguagem
+      simples (SELinux, Secure Boot, o chip de segurança, a criptografia do
+      disco, as atualizações, o conjunto de auditoria de IA e os
+      snapshots), cada item com o que significa e o que fazer, e o registro
+      de atividade do que agentes de IA, o assistente, administradores e o
+      sistema fizeram, com filtros, busca, verificação de integridade e
+      exportações assinadas.
+    </p>
+    <p>
+      Pre-release software from the opt-in basalt-testing channel. Expect
+      changes that break things between versions.
+    </p>
+    <p xml:lang="pt-BR">
+      Software em pré-lançamento, do canal opcional basalt-testing. Espere
+      mudanças que quebram coisas entre versões.
+    </p>
   </description>
   <launchable type="desktop-id">org.basalt_os.SecurityActivity.desktop</launchable>
   <url type="homepage">https://github.com/basalt-os/basalt-apps</url>
+  <url type="bugtracker">https://github.com/basalt-os/basalt-apps/issues</url>
+  <url type="vcs-browser">https://github.com/basalt-os/basalt-apps</url>
   <developer id="org.basalt-os">
     <name>Basalt OS</name>
   </developer>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Security: one item needs attention, and a card for each protection</caption>
+      <caption xml:lang="pt-BR">Segurança: um item precisa de atenção, e um cartão para cada proteção</caption>
+      <image type="source" width="720" height="460">https://basalt-os.org/assets/gallery/sec-overview-720.jpg</image>
+    </screenshot>
+    <screenshot>
+      <caption>Activity: an AI agent session with allowed and refused connections</caption>
+      <caption xml:lang="pt-BR">Atividade: uma sessão de agente de IA com conexões permitidas e recusadas</caption>
+      <image type="source" width="720" height="460">https://basalt-os.org/assets/gallery/sec-activity-720.jpg</image>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="0.2.2" date="2026-10-08"/>
