@@ -6,7 +6,7 @@
 
 Name:           basalt-apps
 Version:        %{basalt_version}
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Basalt OS desktop apps
 License:        Apache-2.0
 URL:            https://github.com/basalt-os/basalt-apps
@@ -191,6 +191,14 @@ fi
 %{_datadir}/selinux/devel/include/distributed/basalt_security_activity.if
 
 %changelog
+* Fri Dec 04 2026 Basalt OS developers - 0.2.2-2
+- Security and Activity: fuller AppStream metadata (Portuguese
+  description, the pre-release notice, bug tracker and source links,
+  screenshots), validated with appstreamcli too.
+- SELinux: the security status service may read its cgroup's CPU limit
+  (cpu.max), which the Go runtime reads at start to size GOMAXPROCS;
+  every start logged a denial (module basalt_security_activity 0.1.2).
+
 * Thu Oct 08 2026 Basalt OS developers - 0.2.2-1
 - Security and Activity: the Updates card shows the last successful
   metadata refresh. It read the time of repomd.xml only, which libdnf5
