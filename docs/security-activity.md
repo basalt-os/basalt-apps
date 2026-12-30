@@ -19,7 +19,7 @@ support.
 | Secure Boot | EFI variables: SecureBoot, SetupMode, PK, KEK, db, shim's MokListRT; kernel lockdown and module signature enforcement | on (setup mode and off are problems); the trusted signers are named: Microsoft's CA (the usual PC setting), Basalt keys only, or the owner's own keys |
 | Security chip (TPM) | `/sys/class/tpm`, the LUKS2 header of the root volume (a `systemd-tpm2` token and its PCRs, or a Clevis binding) | present and unlocking the disk |
 | Disk encryption | the mounts of `/` and `/home`, the device-mapper stack, the LUKS2 header | the system and the person's files on encrypted volumes |
-| Updates | the list of waiting updates (below), the package metadata time, the rpm database time | nothing waiting, checked in the last 7 days |
+| Updates | the list of waiting updates (below), the package metadata time, the rpm database time, and the system assistant's last check for updates, repository by repository | nothing waiting, and every repository checked by the assistant in the last 48 hours (with an assistant that does not report its check: package metadata from the last 7 days) |
 | Security audit | the newest `results.json` of the [AI audit suite](https://github.com/basalt-os/ai-audit-suite) under `/var/lib/basalt-audit/<run>/` | the last run passed and is less than 90 days old |
 | Snapshots | snapper's snapshot descriptions (`/.snapshots/N/info.xml`) | set up, with snapshots |
 | Activity record | basalt-ledger's `status` (and the last integrity check) | recording, exports signed by the TPM key, the chain intact |
@@ -119,7 +119,35 @@ dnf's cache (`/var/cache/libdnf5/<repo>/repodata/`): the newest of
 `repomd.xml` and the cached primary file. A refresh that finds a
 repository unchanged leaves `repomd.xml` as it was and only touches the
 primary file, the same time dnf uses for the metadata age. The
-directories are listed; no file in them is opened.
+directories are listed; no file in them is opened. The list is made from
+that metadata, so it is only as new as the metadata: an empty list made
+an hour ago from metadata ten days old says "the last check was 10 days
+ago", never "up to date".
+
+The check for updates itself is the system assistant's
+(`basalt-updates-check.service`, docs/updates.md in basalt-os): it loads
+each repository on its own and records how each one went. It publishes that outcome, without anything
+sensitive, in `/var/lib/basalt-assistant-published/update-check.json`
+(SELinux type `basalt_assistant_published_t`); the status service may
+search that directory and read that file, and nothing of the assistant's
+own state. The card follows it, with the words of Settings, Updates:
+
+| Assistant's check | Card | Level |
+|---|---|---|
+| ok, the last full check less than 48 hours old | Basalt OS is up to date | good |
+| ok, older | Not checked for N days | needs attention |
+| running (for less than 20 minutes) | Checking for updates now | note |
+| running for longer, or incomplete | The last check did not finish | needs attention |
+| offline (some sources did not answer for a passing reason) | Not fully checked | note |
+| failed, or an outcome this version does not know | Updates could not be fully checked | needs attention |
+| never | Not checked yet on this computer. | unknown |
+
+Waiting updates are always shown as waiting; when the check was not
+complete the card adds that more may be waiting. Basalt's and Fedora's
+repositories that could not be checked are named; sources the person
+added are only counted. With an assistant that does not publish the check
+(or without the assistant) the card says what the package list says, as
+before.
 
 ## Confinement
 

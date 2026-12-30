@@ -767,6 +767,37 @@
         <source>Encryption is chosen when Basalt OS is installed. To encrypt this computer, back up your files and install again with encryption on, the installer&apos;s default.</source>
         <translation>A criptografia é escolhida na instalação do Basalt OS. Para criptografar este computador, faça cópia dos seus arquivos e instale de novo com a criptografia ligada, o padrão do instalador.</translation>
     </message>
+    <message>
+        <source>Checking for updates now</source>
+        <translation>Verificando atualizações agora</translation>
+    </message>
+    <message>
+        <source>The last check did not finish</source>
+        <translation>A última verificação não terminou</translation>
+    </message>
+    <message>
+        <source>Not fully checked</source>
+        <translation>Não verificado por completo</translation>
+    </message>
+    <message>
+        <source>Updates could not be fully checked</source>
+        <translation>Não foi possível verificar todas as atualizações</translation>
+    </message>
+    <message>
+        <source>Not checked yet on this computer.</source>
+        <translation>Ainda não houve procura neste computador.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Not checked for %n day(s)</source>
+        <translation>
+            <numerusform>Não verificado há %n dia</numerusform>
+            <numerusform>Não verificado há %n dias</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Basalt OS is up to date</source>
+        <translation>O Basalt OS está atualizado</translation>
+    </message>
     <message numerus="yes">
         <source>%n update(s) waiting to be installed.</source>
         <translation>
@@ -779,12 +810,68 @@
         <translation>Instale logo. O Basalt OS tira um snapshot antes, então uma atualização sempre pode ser desfeita. Instale em Configurações, Atualizações.</translation>
     </message>
     <message>
+        <source>Some software sources could not be checked, so more updates may be waiting.</source>
+        <translation>Algumas fontes de software não puderam ser verificadas, então pode haver mais atualizações esperando.</translation>
+    </message>
+    <message>
         <source>Check now, with the computer online, so the package information can refresh.</source>
         <translation>Verifique agora, com o computador conectado, para que as informações dos pacotes sejam atualizadas.</translation>
     </message>
     <message>
+        <source>Updates are checked once a day while the computer is on and connected. Check now to be sure.</source>
+        <translation>As atualizações são verificadas uma vez por dia enquanto o computador está ligado e conectado. Verifique agora para ter certeza.</translation>
+    </message>
+    <message>
+        <source>Nothing to do: the result shows here when the check ends.</source>
+        <translation>Nada a fazer: o resultado aparece aqui quando a verificação terminar.</translation>
+    </message>
+    <message>
+        <source>It stopped before every software source was checked, so nothing counts as checked. Check again.</source>
+        <translation>Ela parou antes de verificar todas as fontes de software, então nada conta como verificado. Verifique de novo.</translation>
+    </message>
+    <message>
+        <source>At the last check, some software sources did not answer: no connection, a server error or a network sign-in page. That is normal for a while; updates are checked again on their own, and this page says more if it lasts.</source>
+        <translation>Na última verificação, algumas fontes de software não responderam: sem conexão, erro do servidor ou página de login da rede. Isso é normal por um tempo; as atualizações são verificadas de novo sozinhas, e esta página diz mais se durar.</translation>
+    </message>
+    <message>
+        <source>Check that the date and time of this computer are right, then try again.</source>
+        <translation>Confira se a data e a hora deste computador estão certas e tente de novo.</translation>
+    </message>
+    <message>
+        <source>Some software sources could not be checked. Settings, Updates says which and why.</source>
+        <translation>Algumas fontes de software não puderam ser verificadas. Configurações, Atualizações diz quais e por quê.</translation>
+    </message>
+    <message>
         <source>Updates are checked a few minutes after start and then every few hours. Check now to look at once.</source>
         <translation>As atualizações são verificadas alguns minutos depois de ligar e depois a cada poucas horas. Verifique agora para ver na hora.</translation>
+    </message>
+    <message>
+        <source>Last check</source>
+        <translation>Última verificação</translation>
+    </message>
+    <message>
+        <source>Last successful check</source>
+        <translation>Última verificação bem-sucedida</translation>
+    </message>
+    <message>
+        <source>No successful check on this computer yet.</source>
+        <translation>Ainda nenhuma verificação bem-sucedida neste computador.</translation>
+    </message>
+    <message>
+        <source>every software source</source>
+        <translation>todas as fontes de software</translation>
+    </message>
+    <message>
+        <source>Could not be checked</source>
+        <translation>Não puderam ser verificadas</translation>
+    </message>
+    <message>
+        <source>Other sources not checked</source>
+        <translation>Outras fontes não verificadas</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Verificação de atualizações</translation>
     </message>
     <message>
         <source>Run the audit again: it takes a few minutes.</source>
