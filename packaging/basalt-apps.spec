@@ -6,7 +6,7 @@
 
 Name:           basalt-apps
 Version:        %{basalt_version}
-Release:        2%{?dist}
+Release:        1%{?dist}
 Summary:        Basalt OS desktop apps
 License:        Apache-2.0
 URL:            https://github.com/basalt-os/basalt-apps
@@ -191,6 +191,23 @@ fi
 %{_datadir}/selinux/devel/include/distributed/basalt_security_activity.if
 
 %changelog
+* Wed Dec 30 2026 Basalt OS developers - 0.2.3-1
+- Security and Activity: the Updates card follows the system assistant's
+  last check for updates, repository by repository, and says "Basalt OS
+  is up to date" only when every repository was checked in the last 48
+  hours. Other outcomes use the words of Settings, Updates (checking now,
+  the last check did not finish, not fully checked, could not be fully
+  checked, not checked for N days, not checked yet). Basalt's and
+  Fedora's repositories that could not be checked are named; other
+  sources are counted. Without the assistant's check the card says what
+  the package list says, dated by the package metadata it was made from.
+  English and Brazilian Portuguese.
+- SELinux: the security status service may search
+  /var/lib/basalt-assistant-published and read the check outcome the
+  assistant publishes there (basalt_assistant_published_t, optional
+  policy), and nothing of the assistant's own state (module
+  basalt_security_activity 0.1.3).
+
 * Fri Dec 04 2026 Basalt OS developers - 0.2.2-2
 - Security and Activity: fuller AppStream metadata (Portuguese
   description, the pre-release notice, bug tracker and source links,
