@@ -83,14 +83,16 @@ const CheckFreshFor = 48 * time.Hour
 // (the assistant's own rule; its unit stops at 15 minutes).
 const checkRunningStale = 20 * time.Minute
 
-// pathAssistantUpdates is the system assistant's updates report; only its
-// "checked" and "check" fields are read.
-const pathAssistantUpdates = "var/lib/basalt-assistant/updates.json"
+// pathAssistantUpdates is the outcome of the system assistant's last check
+// for updates, as it publishes it for readers without access to its state
+// (basalt-assistant: /var/lib/basalt-assistant-published, SELinux type
+// basalt_assistant_published_t): the fields "checked" and "check" of its
+// updates report, without anything sensitive.
+const pathAssistantUpdates = "var/lib/basalt-assistant-published/update-check.json"
 
 // assistantCheck reads the assistant's last check. ok is false when there
-// is none to read (an assistant without the per repository check, or none
-// installed, or a file this service may not read): the item then says
-// only what the package list says.
+// is none to read (an assistant that does not publish it, or none
+// installed): the item then says only what the package list says.
 func (c *Collector) assistantCheck() (*UpdateCheck, bool) {
 	f, err := os.Open(c.p(pathAssistantUpdates))
 	if err != nil {

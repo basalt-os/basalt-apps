@@ -126,11 +126,11 @@ ago", never "up to date".
 
 The check for updates itself is the system assistant's
 (`basalt-updates-check.service`, docs/updates.md in basalt-os): it loads
-each repository on its own and records how each one went in
-`/var/lib/basalt-assistant/updates.json`. The status service reads only
-the fields `checked` and `check` of that file (read only, never listing
-the directory) and the card follows it, with the words of Settings,
-Updates:
+each repository on its own and records how each one went. It publishes that outcome, without anything
+sensitive, in `/var/lib/basalt-assistant-published/update-check.json`
+(SELinux type `basalt_assistant_published_t`); the status service may
+search that directory and read that file, and nothing of the assistant's
+own state. The card follows it, with the words of Settings, Updates:
 
 | Assistant's check | Card | Level |
 |---|---|---|
@@ -145,9 +145,9 @@ Updates:
 Waiting updates are always shown as waiting; when the check was not
 complete the card adds that more may be waiting. Basalt's and Fedora's
 repositories that could not be checked are named; sources the person
-added are only counted. With an assistant that does not write the check
-(or without the assistant, or when the file cannot be read) the card
-says what the package list says, as before.
+added are only counted. With an assistant that does not publish the check
+(or without the assistant) the card says what the package list says, as
+before.
 
 ## Confinement
 

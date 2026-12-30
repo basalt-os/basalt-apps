@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// assistantReport writes the system assistant's updates report with a
-// check outcome (basalt-assistant internal/updates, field "check").
+// assistantReport writes the outcome of the assistant's last check as the
+// assistant publishes it (basalt-assistant internal/updates Published).
 func assistantReport(f *fixture, state string, at, lastOK time.Time, repos string) {
 	ts := func(t time.Time) string {
 		if t.IsZero() {
@@ -18,8 +18,7 @@ func assistantReport(f *fixture, state string, at, lastOK time.Time, repos strin
 		}
 		return t.UTC().Format(time.RFC3339)
 	}
-	f.write(pathAssistantUpdates, []byte(`{"checked":"`+ts(lastOK)+`","updates":[{"name":"x","nevra":"x-1-1.fc44.noarch"}],
-		"boot_id":"b","check":{"at":"`+ts(at)+`","state":"`+state+`","notice":true,"repos":[`+repos+`],
+	f.write(pathAssistantUpdates, []byte(`{"version":1,"checked":"`+ts(lastOK)+`","check":{"at":"`+ts(at)+`","state":"`+state+`","notice":true,"repos":[`+repos+`],
 		"clock":{"now":"`+ts(now)+`","synced":true},"last_ok":"`+ts(lastOK)+`","offline_limit_hours":168,"transport_limit_hours":48,"future_field":1}}`))
 }
 
@@ -102,7 +101,7 @@ func TestCheckNamesOnlySystemRepositories(t *testing.T) {
 // new list made from old package metadata.
 func TestOlderAssistant(t *testing.T) {
 	f := nothingWaiting(t)
-	f.write(pathAssistantUpdates, []byte(`{"checked":"2026-10-04T09:00:00Z","updates":[]}`))
+	f.write(pathAssistantUpdates, []byte(`{"version":1,"checked":"2026-10-04T09:00:00Z"}`))
 	u := f.collect(false).Updates
 	if u.State != "current" || u.Level != LevelGood || u.Check != nil {
 		t.Errorf("older assistant, fresh metadata: %+v", u)
