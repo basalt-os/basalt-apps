@@ -1,4 +1,4 @@
-policy_module(basalt_security_activity, 0.1.2)
+policy_module(basalt_security_activity, 0.1.3)
 
 ########################################
 #
@@ -160,6 +160,20 @@ optional_policy(`
 		type rpm_var_cache_t;
 	')
 	list_dirs_pattern(basalt_secstatus_t, rpm_var_cache_t, rpm_var_cache_t)
+')
+
+# The system assistant's updates report
+# (/var/lib/basalt-assistant/updates.json, root's, mode 0600): its last
+# check for updates, repository by repository, so the Updates card never
+# says "up to date" when a repository could not be checked. Read only;
+# the service keeps only the check's outcome. Optional: without the
+# assistant's policy the card says what the package list says.
+optional_policy(`
+	gen_require(`
+		type basalt_assistant_var_lib_t;
+	')
+	search_dirs_pattern(basalt_secstatus_t, basalt_assistant_var_lib_t, basalt_assistant_var_lib_t)
+	read_files_pattern(basalt_secstatus_t, basalt_assistant_var_lib_t, basalt_assistant_var_lib_t)
 ')
 
 # The audit suite's results (/var/lib/basalt-audit, var_lib_t).

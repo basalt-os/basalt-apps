@@ -76,6 +76,13 @@
 <context>
     <name>Items</name>
     <message numerus="yes">
+        <source>Not checked for %n day(s)</source>
+        <translation>
+            <numerusform>Not checked for %n day</numerusform>
+            <numerusform>Not checked for %n days</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n update(s) waiting to be installed.</source>
         <translation>
             <numerusform>%n update waiting to be installed.</numerusform>

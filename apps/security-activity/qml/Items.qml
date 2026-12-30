@@ -277,18 +277,53 @@ QtObject {
         };
     }
 
+    // checkSentence: the system assistant's last check for updates in the
+    // words of Settings, Updates (basalt-shell UpdatesSettings.qml).
+    function checkSentence(k) {
+        switch (k.state) {
+        case "running": return qsTr("Checking for updates now");
+        case "incomplete": return qsTr("The last check did not finish");
+        case "offline": return qsTr("Not fully checked");
+        case "failed": return qsTr("Updates could not be fully checked");
+        case "never": return qsTr("Not checked yet on this computer.");
+        }
+        return k.stale ? qsTr("Not checked for %n day(s)", "", k.age_days) : qsTr("Basalt OS is up to date");
+    }
+
     function updates(s) {
         const x = s.updates || {};
+        const k = x.check || null;
         let summary, todo;
         if (x.state === "available") {
             summary = qsTr("%n update(s) waiting to be installed.", "", x.count);
             todo = qsTr("Install them soon. Basalt OS takes a snapshot first, so an update can always be undone. Install them from Settings, Updates.");
+            if (k && k.state !== "ok")
+                todo += " " + qsTr("Some software sources could not be checked, so more updates may be waiting.");
         } else if (x.state === "current" && x.level === "good") {
-            summary = qsTr("Up to date.");
+            summary = k ? qsTr("Basalt OS is up to date") : qsTr("Up to date.");
             todo = qsTr("Nothing to do. Updates are checked every few hours.");
         } else if (x.state === "current") {
-            summary = qsTr("No updates found, but the last check was %n day(s) ago.", "", Math.max(0, Fmt.daysSince(x.checked)));
+            summary = qsTr("No updates found, but the last check was %n day(s) ago.", "", Math.max(0, Fmt.daysSince(x.as_of || x.checked)));
             todo = qsTr("Check now, with the computer online, so the package information can refresh.");
+        } else if (k && x.state === "stale") {
+            summary = checkSentence(k);
+            todo = qsTr("Updates are checked once a day while the computer is on and connected. Check now to be sure.");
+        } else if (k && x.state === "checking") {
+            summary = checkSentence(k);
+            todo = qsTr("Nothing to do: the result shows here when the check ends.");
+        } else if (k && x.state === "incomplete") {
+            summary = checkSentence(k);
+            todo = qsTr("It stopped before every software source was checked, so nothing counts as checked. Check again.");
+        } else if (k && x.state === "offline") {
+            summary = checkSentence(k);
+            todo = qsTr("At the last check, some software sources did not answer: no connection, a server error or a network sign-in page. That is normal for a while; updates are checked again on their own, and this page says more if it lasts.");
+        } else if (k && x.state === "not_checked") {
+            summary = checkSentence(k);
+            todo = k.clock ? qsTr("Check that the date and time of this computer are right, then try again.")
+                           : qsTr("Some software sources could not be checked. Settings, Updates says which and why.");
+        } else if (k && x.state === "never") {
+            summary = checkSentence(k);
+            todo = qsTr("Updates are checked a few minutes after start and then every few hours. Check now to look at once.");
         } else {
             summary = x.error ? qsTr("The last check for updates failed.") : qsTr("Not checked yet.");
             todo = qsTr("Updates are checked a few minutes after start and then every few hours. Check now to look at once.");
@@ -296,7 +331,16 @@ QtObject {
         const facts = [];
         if (x.state === "available")
             facts.push({ label: qsTr("Waiting"), value: Fmt.num(x.count) });
-        if (x.checked)
+        if (k) {
+            facts.push({ label: qsTr("Last check"), value: checkSentence(k) });
+            facts.push({ label: qsTr("Last successful check"),
+                         value: k.last_ok ? qsTr("%1 (%2)").arg(Fmt.dateTime(k.last_ok)).arg(Fmt.ago(k.last_ok)) : qsTr("No successful check on this computer yet.") });
+            const ids = (k.failed || []).map(f => f.id === "*" ? qsTr("every software source") : f.id);
+            if (ids.length > 0)
+                facts.push({ label: qsTr("Could not be checked"), value: ids.join(", ") });
+            if (k.failed_other > 0)
+                facts.push({ label: qsTr("Other sources not checked"), value: Fmt.num(k.failed_other) });
+        } else if (x.checked)
             facts.push({ label: qsTr("Last checked"), value: qsTr("%1 (%2)").arg(Fmt.dateTime(x.checked)).arg(Fmt.ago(x.checked)) });
         if (x.metadata)
             facts.push({ label: qsTr("Package information from"), value: Fmt.dateTime(x.metadata) });
@@ -311,6 +355,12 @@ QtObject {
         }
         if (x.error)
             tech.push({ label: qsTr("Error"), value: x.error, mono: true });
+        if (k) {
+            const lines = ["state: " + k.state + (k.stale ? " (stale)" : ""), "at: " + (k.at || "-"), "last_ok: " + (k.last_ok || "-")];
+            for (const f of (k.failed || []))
+                lines.push(f.id + ": " + (f.cause || "other"));
+            tech.push({ label: qsTr("Check for updates"), value: lines.join("\n"), mono: true });
+        }
         //: Button: check for updates now (refreshes the package lists; installs nothing).
         let actions = [ask(qsTr("Check now"), "refresh", qsTr("Check for updates now"), ["updates", "check"], x.state !== "available")];
         if (x.state === "available" && ShellActions.has("system.update"))
