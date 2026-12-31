@@ -320,6 +320,13 @@ func TestUpdatesErrorAndStale(t *testing.T) {
 	if s.Updates.State != "unknown" || !strings.Contains(s.Updates.Error, "no cache") {
 		t.Errorf("updates %+v", s.Updates)
 	}
+	// A new installation before any metadata was downloaded: the unit's
+	// condition writes this and skips dnf. Not known, never "current".
+	f.write("var/lib/basalt-security-status/updates.err", []byte("Not known yet: no package metadata has been downloaded yet.\n"))
+	s = f.collect(false)
+	if s.Updates.State != "unknown" || s.Updates.Level != LevelUnknown || !strings.Contains(s.Updates.Error, "Not known yet") {
+		t.Errorf("updates before any metadata %+v", s.Updates)
+	}
 	f.write("var/lib/basalt-security-status/updates.err", nil)
 	f.mtime("var/lib/basalt-security-status/updates.txt", now.Add(-10*24*time.Hour))
 	s = f.collect(false)

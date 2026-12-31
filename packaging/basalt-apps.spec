@@ -191,6 +191,16 @@ fi
 %{_datadir}/selinux/devel/include/distributed/basalt_security_activity.if
 
 %changelog
+* Wed Dec 30 2026 Basalt OS developers - 0.2.4-1
+- basalt-security-status-updates.service no longer fails on a new
+  installation before any package metadata was downloaded (its timer
+  runs before dnf-makecache's first run): a condition finds no metadata
+  in dnf's cache, writes "Not known yet" to the error file next to an
+  empty list and skips the run, so the Updates card says the updates are
+  not known yet and nothing reports a failed unit. dnf still runs
+  straight from the unit, in its own domain; any other error of dnf
+  still fails the unit.
+
 * Wed Dec 30 2026 Basalt OS developers - 0.2.3-1
 - Security and Activity: the Updates card follows the system assistant's
   last check for updates, repository by repository, and says "Basalt OS

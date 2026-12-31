@@ -112,7 +112,12 @@ The list of waiting updates comes from
 start and every 3 hours): it runs `dnf5 --cacheonly --quiet check-upgrade`
 in dnf's own domain, with the metadata dnf-makecache already downloaded,
 and writes the output to `/var/lib/basalt-security-status/`. The status
-service never runs the package manager.
+service never runs the package manager. Before any metadata was
+downloaded (a new installation, until dnf-makecache or a check for
+updates first runs) dnf cannot answer from the cache: the unit's
+condition then writes "Not known yet" to the error file next to an
+empty list and skips the run, which is not a failure; the card says the
+updates are not known yet.
 
 The metadata time is the last successful refresh, from file times in
 dnf's cache (`/var/cache/libdnf5/<repo>/repodata/`): the newest of
