@@ -9,6 +9,17 @@ Type=oneshot
 # dnf runs in its own domain and uses only the package metadata already
 # downloaded (dnf-makecache.timer refreshes it); it changes nothing.
 # Exit status 100 means "updates are available".
+#
+# --cacheonly cannot answer before any package metadata was downloaded (a
+# new installation, until dnf-makecache or a check for updates first
+# runs): that is not a failure, nothing was checked yet. The condition
+# looks for dnf's cache first and, when there is none, writes that to the
+# error file (an empty list next to it: the app says the updates are not
+# known yet, never "up to date") and skips this run; the next timer run
+# or check for updates makes the list. Any other error of dnf still fails
+# the unit. dnf runs straight from this unit, not from a script, so it
+# keeps its own domain.
+ExecCondition=/bin/sh -c 'for f in /var/cache/libdnf5/*/repodata/repomd.xml; do [ -e "$$f" ] && exit 0; done; echo "Not known yet: no package metadata has been downloaded yet." >&2; exit 1'
 ExecStart=/usr/bin/dnf5 --cacheonly --quiet check-upgrade
 SuccessExitStatus=100
 StateDirectory=basalt-security-status
