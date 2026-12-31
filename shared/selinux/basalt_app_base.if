@@ -98,6 +98,7 @@ interface(`basalt_app_wayland_client',`
 		type unconfined_t, user_home_dir_t, user_home_t;
 		type cache_home_t, config_home_t, data_home_t;
 		type basalt_app_wayland_sock_t, basalt_app_runtime_t;
+		type dma_device_t;
 	')
 
 	# The compositor and the proxies run in the domain of the person.
@@ -121,6 +122,13 @@ interface(`basalt_app_wayland_client',`
 	# The GPU (Mesa render nodes).
 	dev_rw_dri($1)
 	dev_map_dri($1)
+	# Without a GPU, the Mesa software renderer first tries /dev/udmabuf
+	# for its window buffers and then uses shared memory buffers, which
+	# work. A Wayland client needs no dma-buf device (only compositors
+	# such as basalt_greeter_t get it), so the attempt is not logged: it
+	# showed up as an assistant report on every start of an app. (No
+	# apostrophes in this file: m4 reads them as quotes.)
+	dontaudit $1 dma_device_t:chr_file rw_chr_file_perms;
 
 	# Read-only home: the directories on the way, caches and toolkit
 	# settings (fontconfig, Mesa, Qt).

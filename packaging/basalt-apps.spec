@@ -191,6 +191,22 @@ fi
 %{_datadir}/selinux/devel/include/distributed/basalt_security_activity.if
 
 %changelog
+* Thu Dec 31 2026 Basalt OS developers - 0.2.5-1
+- Security and Activity counts waiting updates the way the system
+  assistant and Settings, Updates do: newer versions of installed
+  packages only. The "Obsoleting packages" block of dnf check-upgrade
+  (openh264 from Fedora's Cisco repository replacing the installed
+  noopenh264 placeholder on a new desktop installation) is no longer
+  counted, so an up to date system no longer shows "2 updates waiting".
+- With no package metadata downloaded yet, the Updates card says the
+  updates are not known yet, without "the last check failed" or a "last
+  checked" time (nothing was checked).
+- SELinux: the app domains no longer log a denial when Mesa's software
+  renderer tries /dev/udmabuf (dontaudit; the renderer then uses shared
+  memory buffers, which work). basalt_security_activity 0.1.4.
+- Icons are passed to the image as percent-encoded SVG data instead of
+  Qt.btoa, which is deprecated and logged a warning for every icon.
+
 * Wed Dec 30 2026 Basalt OS developers - 0.2.4-1
 - basalt-security-status-updates.service no longer fails on a new
   installation before any package metadata was downloaded (its timer

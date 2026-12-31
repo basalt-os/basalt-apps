@@ -117,7 +117,15 @@ downloaded (a new installation, until dnf-makecache or a check for
 updates first runs) dnf cannot answer from the cache: the unit's
 condition then writes "Not known yet" to the error file next to an
 empty list and skips the run, which is not a failure; the card says the
-updates are not known yet.
+updates are not known yet (state `not_known`: no failure and no "last
+checked" time, since nothing was checked).
+
+Only newer versions of installed packages count as waiting updates, the
+rule of the system assistant and of Settings, Updates (`dnf repoquery
+--upgrades`). The "Obsoleting packages" block of `check-upgrade` (a
+package that replaces an installed one under another name, such as
+openh264 from Fedora's Cisco repository replacing the installed
+noopenh264 placeholder) is not counted.
 
 The metadata time is the last successful refresh, from file times in
 dnf's cache (`/var/cache/libdnf5/<repo>/repodata/`): the newest of

@@ -324,14 +324,53 @@ func TestUpdatesErrorAndStale(t *testing.T) {
 	// condition writes this and skips dnf. Not known, never "current".
 	f.write("var/lib/basalt-security-status/updates.err", []byte("Not known yet: no package metadata has been downloaded yet.\n"))
 	s = f.collect(false)
-	if s.Updates.State != "unknown" || s.Updates.Level != LevelUnknown || !strings.Contains(s.Updates.Error, "Not known yet") {
+	if s.Updates.State != "not_known" || s.Updates.Level != LevelUnknown || s.Updates.Checked != "" ||
+		!strings.Contains(s.Updates.Error, "Not known yet") {
 		t.Errorf("updates before any metadata %+v", s.Updates)
 	}
+	// The same with dnf's cache really empty (the condition's message
+	// changed or missing words): no metadata time means nothing checked.
+	f.write("var/lib/basalt-security-status/updates.err", []byte("Some other words of the unit\n"))
+	if err := os.RemoveAll(filepath.Join(f.root, "var/cache/libdnf5")); err != nil {
+		t.Fatal(err)
+	}
+	s = f.collect(false)
+	if s.Updates.State != "not_known" || s.Updates.Checked != "" || s.Updates.Metadata != "" {
+		t.Errorf("updates with no metadata cache %+v", s.Updates)
+	}
+	f.write("var/cache/libdnf5/fedora-abc/repodata/repomd.xml", nil)
+	f.mtime("var/cache/libdnf5/fedora-abc/repodata/repomd.xml", now.Add(-2*time.Hour))
 	f.write("var/lib/basalt-security-status/updates.err", nil)
 	f.mtime("var/lib/basalt-security-status/updates.txt", now.Add(-10*24*time.Hour))
 	s = f.collect(false)
 	if s.Updates.State != "current" || s.Updates.Level != LevelAttention || s.Updates.Count != 0 {
 		t.Errorf("stale updates %+v", s.Updates)
+	}
+}
+
+// A fresh desktop installation: dnf check-upgrade exits 100 with only an
+// "Obsoleting packages" block (openh264 from the Cisco repository replaces
+// the installed noopenh264). That is no newer version of an installed
+// package, so like the assistant and the shell the app counts 0.
+func TestUpdatesObsoletesOnly(t *testing.T) {
+	f := standard(t)
+	f.write("var/lib/basalt-security-status/updates.txt", []byte(
+		"Obsoleting packages\n"+
+			"openh264.x86_64       2.6.0-3.fc44 fedora-cisco-openh264\n"+
+			"    noopenh264.x86_64 2.6.0-4.fc44 basalt-install-fedora\n"))
+	s := f.collect(true)
+	if s.Updates.Count != 0 || s.Updates.State == "available" || len(s.Updates.Packages) != 0 {
+		t.Errorf("obsoletes only %+v", s.Updates)
+	}
+	// Real upgrades before the block still count, the block does not.
+	f.write("var/lib/basalt-security-status/updates.txt", []byte(
+		"\nkernel.x86_64                7.2.9-200.fc44     updates\n\n"+
+			"Obsoleting packages\n"+
+			"openh264.x86_64       2.6.0-3.fc44 fedora-cisco-openh264\n"+
+			"    noopenh264.x86_64 2.6.0-4.fc44 basalt-install-fedora\n"))
+	s = f.collect(true)
+	if s.Updates.Count != 1 || s.Updates.State != "available" || s.Updates.Packages[0].Name != "kernel" {
+		t.Errorf("upgrades and obsoletes %+v", s.Updates)
 	}
 }
 

@@ -324,6 +324,11 @@ QtObject {
         } else if (k && x.state === "never") {
             summary = checkSentence(k);
             todo = qsTr("Updates are checked a few minutes after start and then every few hours. Check now to look at once.");
+        } else if (x.state === "not_known") {
+            // No package information was downloaded yet: nothing was
+            // checked, so no failure and no "last checked" time.
+            summary = qsTr("Not known yet: the package information has not been downloaded yet.");
+            todo = qsTr("Updates are checked a few minutes after start and then every few hours. Check now to look at once.");
         } else {
             summary = x.error ? qsTr("The last check for updates failed.") : qsTr("Not checked yet.");
             todo = qsTr("Updates are checked a few minutes after start and then every few hours. Check now to look at once.");
