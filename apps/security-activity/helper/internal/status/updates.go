@@ -13,8 +13,11 @@ import (
 // Updates are the package updates waiting to be installed.
 type Updates struct {
 	Level string `json:"level"`
-	// State: current (nothing waiting), available, unknown (never
-	// checked, or the list could not be made). With the assistant's per
+	// State: current (nothing waiting), available, not_known (no package
+	// metadata was downloaded yet, so nothing could be checked: a new
+	// installation before its first check, or a computer that never got
+	// online), unknown (never listed, or the list could not be made).
+	// With the assistant's per
 	// repository check also: stale (its last full check is older than
 	// CheckFreshFor), checking, incomplete, offline (some sources did not
 	// answer, for a passing reason), not_checked (some could not be
@@ -210,6 +213,11 @@ func (c *Collector) updates(fail func(string, error)) Updates {
 				msg = msg[:300]
 			}
 			u.State, u.Level, u.Error = "unknown", LevelUnknown, msg
+			if u.Metadata == "" || strings.HasPrefix(msg, noMetadataYet) {
+				// Nothing was checked: the list file is only the time
+				// the unit looked for the metadata, not a check.
+				u.State, u.Checked = "not_known", ""
+			}
 			return u
 		}
 	}
@@ -267,8 +275,18 @@ func checkState(k *UpdateCheck) (string, string) {
 	return "not_checked", LevelAttention
 }
 
+// noMetadataYet starts the message basalt-security-status-updates.service
+// writes when no package metadata was downloaded yet (its ExecCondition).
+const noMetadataYet = "Not known yet"
+
 // parseCheckUpgrade reads "name.arch  version-release  repo" lines and
-// ignores everything else dnf prints.
+// ignores everything else dnf prints. It stops at the "Obsoleting
+// packages" block: those lines pair a package that replaces another under
+// a different name with the package it replaces, and neither is a newer
+// version of an installed package. The count then follows the same rule
+// as the system assistant and the shell (dnf repoquery --upgrades: newer
+// versions of installed packages only), so the app never reports updates
+// that Settings, Updates does not show.
 func parseCheckUpgrade(path string) ([]Package, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -279,6 +297,9 @@ func parseCheckUpgrade(path string) ([]Package, error) {
 	seen := map[string]bool{}
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(sc.Text())), "obsoleting packages") {
+			break
+		}
 		fields := strings.Fields(sc.Text())
 		if len(fields) != 3 {
 			continue

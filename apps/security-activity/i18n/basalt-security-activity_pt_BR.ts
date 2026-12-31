@@ -901,6 +901,10 @@
         </translation>
     </message>
     <message>
+        <source>Not known yet: the package information has not been downloaded yet.</source>
+        <translation>Ainda não se sabe: as informações dos pacotes ainda não foram baixadas.</translation>
+    </message>
+    <message>
         <source>The last check for updates failed.</source>
         <translation>A última verificação de atualizações falhou.</translation>
     </message>
